@@ -4,6 +4,7 @@ local addonName, ns = ...
 local B = {}
 ns.Blessings = B
 local MIGHT, KINGS, WISDOM = 19740, 20217, 19742
+local DRUID_TALENT_OPTION = "Match Druid blessings to talents"
 local classes = {
     { "SELF", "My blessing" }, { "WARRIOR", "Warrior" }, { "ROGUE", "Rogue" },
     { "PALADIN", "Paladin" }, { "HUNTER", "Hunter" }, { "PRIEST", "Priest" },
@@ -26,6 +27,7 @@ function B:Config()
     local cfg = ns.db.blessings
     if type(cfg.automatic) ~= "boolean" then cfg.automatic = true end
     if type(cfg.keepActive) ~= "boolean" then cfg.keepActive = true end
+    if type(cfg.druidTalents) ~= "boolean" then cfg.druidTalents = false end
     if type(cfg.orders) ~= "table" then cfg.orders = {} end
     return cfg
 end
@@ -64,6 +66,19 @@ function B:Order(key, known)
     return order
 end
 
+local function druidBlessing(unit)
+    local tree = ns.DruidTalents and ns.DruidTalents:Get(unit)
+    if not tree then return nil end
+    if tree ~= "FERAL" then return WISDOM end
+    local role = UnitGroupRolesAssigned and ns.Plain(UnitGroupRolesAssigned(unit))
+    if role == "HEALER" then return WISDOM end
+    if role == "TANK" then return KINGS end
+    if role == "DAMAGER" then return MIGHT end
+    local power = UnitPowerType and ns.Plain(UnitPowerType(unit))
+    if power == 1 then return KINGS end -- Bear uses rage.
+    if power == 3 then return MIGHT end -- Cat uses energy.
+end
+
 function B:LearnedSpellsChanged()
     if not self:Enabled() then return end
     local cfg, known = self:Config(), self:Known()
@@ -100,10 +115,10 @@ function B:Status(unit, group, readAura)
     local known = {}
     for _, entry in ipairs(group.members or { group }) do known[entry.spellID] = entry end
     local _, class = UnitClass(unit)
+    class = ns.Plain(class)
     local selfUnit = unit == "player" or (UnitIsUnit and ns.Plain(UnitIsUnit(unit, "player")) == true)
     if not class and not selfUnit then return { state = "active", duration = 0 } end
     local key = selfUnit and "SELF" or class
-    local order = self:Order(key, known)
     local statuses, own, uncertain = {}, nil, nil
     for _, id in ipairs({ MIGHT, KINGS, WISDOM }) do
         local entry = known[id]
@@ -132,6 +147,7 @@ function B:Status(unit, group, readAura)
     end
     -- Unknown attribution cannot establish a free slot for another blessing.
     if uncertain then return { state = "active", duration = 0 } end
+    local order = self:Order(key, known)
     if not cfg.automatic then
         local id = cfg.manual
         if not known[id] then id = order[1] end
@@ -140,9 +156,21 @@ function B:Status(unit, group, readAura)
             return result(id)
         end
     else
+        local matchDruid = key == "DRUID" and cfg.druidTalents
+        local selected, hasAlternative, eligible = nil, false, {}
         for _, id in ipairs(order) do
             local status = statuses[id]
-            if not ns.IsBuffExcluded(known[id]) and (not ns.DisplayRules or ns.DisplayRules:Allows(known[id])) and (status.state ~= "active" or status.own) then return result(id) end
+            if not ns.IsBuffExcluded(known[id]) and (not ns.DisplayRules or ns.DisplayRules:Allows(known[id]))
+                and (status.state ~= "active" or status.own) then
+                if not matchDruid then return result(id) end
+                if selected then hasAlternative = true end
+                selected = selected or id
+                eligible[id] = true
+            end
+        end
+        if selected then
+            local preferred = hasAlternative and druidBlessing(unit)
+            return result(preferred and eligible[preferred] and preferred or selected)
         end
     end
     return { state = "active", duration = 0 }
@@ -183,7 +211,7 @@ function B:BuildOptions(panel, y)
         UI.AttachHint(b, hint, "Change this blessing's priority.")
         return b
     end
-    local layout
+    local layout, druidOption
     local function changed()
         ns.RefreshAll()
         panel.hcRefreshAll()
@@ -207,6 +235,7 @@ function B:BuildOptions(panel, y)
         return at - 30
     end
     layout = function()
+        if druidOption then druidOption:Hide() end
         for _, frame in pairs(rows) do
             frame:Hide()
             if frame.rules then frame.rules:Hide() end
@@ -215,6 +244,7 @@ function B:BuildOptions(panel, y)
         if owner.hcRows then
             owner.hcRows["Blessing to offer"] = nil
             owner.hcRows["Remind me to maintain Righteous Fury"] = nil
+            owner.hcRows[DRUID_TALENT_OPTION] = nil
         end
         local at, known, cfg = top, self:Known(), self:Config()
         if cfg.automatic then
@@ -250,6 +280,17 @@ function B:BuildOptions(panel, y)
                             entry.down:SetEnabled(index < #order)
                             if expanded[key] then at = place(entry, at) end
                         end
+                    end
+                    if key == "DRUID" then
+                        if not druidOption then
+                            druidOption = UI.Check(panel, DRUID_TALENT_OPTION,
+                                "Inspect nearby Druids to favour Wisdom for Balance and Restoration, Might for Feral damage, and Kings for Feral tanks. When the match is unclear, use the Druid order above.",
+                                at, function() return self:Config().druidTalents end,
+                                function(value) self:Config().druidTalents = value; ns.RefreshAll() end)
+                        end
+                        UI.RegisterRow(panel, druidOption, DRUID_TALENT_OPTION)
+                        place(druidOption, at)
+                        at = at - druidOption:GetHeight() - 4
                     end
                 end
             end
@@ -309,7 +350,8 @@ function B:BuildOptions(panel, y)
         local reset = row("reset", "Reset blessing priorities")
         if not reset.button then
             reset.button = button(reset, "Reset blessing priorities", 210, function()
-                ns.db.blessings = { automatic = true, keepActive = true, orders = {} }
+                ns.db.blessings = { automatic = true, keepActive = true,
+                    druidTalents = self:Config().druidTalents, orders = {} }
                 for id in pairs(valid) do ns.db.excludedBuffs[id] = nil end
                 changed()
             end)

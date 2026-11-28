@@ -371,6 +371,15 @@ do
     assert(settings:Focus("Buffs", "Remind me to maintain Righteous Fury", "Paladin Blessings"))
     equal(#settings:Search("Warrior Wisdom priority", 1000), 0, "warrior Wisdom absent")
     local body = settings.pages.Buffs.bodies["Paladin Blessings"]
+    local druidOption = "Match Druid blessings to talents"
+    assert(settings:Focus("Buffs", druidOption, "Paladin Blessings"))
+    local druidToggle = body.hcRows[druidOption].hcCheckbox
+    equal(druidToggle:GetChecked(), false, "Druid talent matching starts off")
+    druidToggle.scripts.OnClick(druidToggle)
+    equal(ns.db.blessings.druidTalents, true, "Druid talent matching toggle is saved")
+    local blessingReset = body.hcRows["Reset blessing priorities"].button
+    blessingReset.scripts.OnClick(blessingReset)
+    equal(ns.db.blessings.druidTalents, true, "reset priorities keeps the opt-in")
     local mage = body.hcRows["Mage Wisdom priority"]
     mage.down.scripts.OnClick(mage.down)
     equal(ns.Blessings:Order("MAGE", ns.Blessings:Known())[1], 20217, "down button reorders")
@@ -381,6 +390,7 @@ do
     ns.db.blessings.automatic = false
     settings:Show("Buffs", "Paladin Blessings")
     assert(settings:Focus("Buffs", "Blessing to offer", "Paladin Blessings"))
+    equal(#settings:Search(druidOption, 1000), 0, "manual mode hides talent matching")
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 end
 -- Class-only controls use the actual TOC load path on both clients.
