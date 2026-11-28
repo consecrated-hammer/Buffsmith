@@ -286,7 +286,7 @@ Default orders favour Might for melee, Wisdom for casters and hunters, and Kings
 for druids. Newly learned spells appear automatically; custom orders are retained
 and new spells append to them. Default orders adapt as spells are learned.
 
-**Match Druid blessings to talents** sits beside the Druid priority list and
+**Match Druid blessings to talents** is in **Options** on the Druid row and
 is off by default. Buffsmith inspects nearby Druids outside combat. It favours
 Wisdom for Balance or Restoration, Might for Feral damage, and Kings for Feral
 tanks. If talents are tied or unavailable, it uses your Druid priority list.

@@ -5,6 +5,8 @@ local B = {}
 ns.Blessings = B
 local MIGHT, KINGS, WISDOM = 19740, 20217, 19742
 local DRUID_TALENT_OPTION = "Match Druid blessings to talents"
+local DRUID_OPTIONS = "Druid blessing options"
+local FURY_OPTION = "Remind me to maintain Righteous Fury"
 local classes = {
     { "SELF", "My blessing" }, { "WARRIOR", "Warrior" }, { "ROGUE", "Rogue" },
     { "PALADIN", "Paladin" }, { "HUNTER", "Hunter" }, { "PRIEST", "Priest" },
@@ -211,7 +213,7 @@ function B:BuildOptions(panel, y)
         UI.AttachHint(b, hint, "Change this blessing's priority.")
         return b
     end
-    local layout, druidOption
+    local layout, furyOption
     local function changed()
         ns.RefreshAll()
         panel.hcRefreshAll()
@@ -235,7 +237,7 @@ function B:BuildOptions(panel, y)
         return at - 30
     end
     layout = function()
-        if druidOption then druidOption:Hide() end
+        if furyOption then furyOption:Hide() end
         for _, frame in pairs(rows) do
             frame:Hide()
             if frame.rules then frame.rules:Hide() end
@@ -243,8 +245,8 @@ function B:BuildOptions(panel, y)
         end
         if owner.hcRows then
             owner.hcRows["Blessing to offer"] = nil
-            owner.hcRows["Remind me to maintain Righteous Fury"] = nil
-            owner.hcRows[DRUID_TALENT_OPTION] = nil
+            owner.hcRows[FURY_OPTION] = nil
+            owner.hcRows[DRUID_OPTIONS] = nil
         end
         local at, known, cfg = top, self:Known(), self:Config()
         if cfg.automatic then
@@ -261,6 +263,24 @@ function B:BuildOptions(panel, y)
                         header.expand:SetPoint("RIGHT", -4, 0)
                     end
                     header.expand:SetText(expanded[key] and "-" or "+")
+                    if key == "DRUID" then
+                        if not header.options then
+                            header.options = button(header, "Options", 66, function(anchor)
+                                ns.HammerCore.Menu:Open({ {
+                                    text = DRUID_TALENT_OPTION,
+                                    checked = self:Config().druidTalents,
+                                    func = function()
+                                        local current = self:Config()
+                                        current.druidTalents = not current.druidTalents
+                                        ns.RefreshAll()
+                                    end,
+                                } }, anchor, 250)
+                            end)
+                            header.options:SetPoint("RIGHT", header.expand, "LEFT", -4, 0)
+                            UI.AttachHint(header.options, DRUID_OPTIONS, "Open extra options for buffing Druids.")
+                        end
+                        UI.RegisterRow(panel, header.options, DRUID_OPTIONS)
+                    end
                     at = place(header, at)
                     do
                         for index, id in ipairs(order) do
@@ -280,17 +300,6 @@ function B:BuildOptions(panel, y)
                             entry.down:SetEnabled(index < #order)
                             if expanded[key] then at = place(entry, at) end
                         end
-                    end
-                    if key == "DRUID" then
-                        if not druidOption then
-                            druidOption = UI.Check(panel, DRUID_TALENT_OPTION,
-                                "Inspect nearby Druids to favour Wisdom for Balance and Restoration, Might for Feral damage, and Kings for Feral tanks. When the match is unclear, use the Druid order above.",
-                                at, function() return self:Config().druidTalents end,
-                                function(value) self:Config().druidTalents = value; ns.RefreshAll() end)
-                        end
-                        UI.RegisterRow(panel, druidOption, DRUID_TALENT_OPTION)
-                        place(druidOption, at)
-                        at = at - druidOption:GetHeight() - 4
                     end
                 end
             end
@@ -318,19 +327,15 @@ function B:BuildOptions(panel, y)
         local fury
         for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do if entry.spellID == 25780 then fury = entry end end
         if fury then
-            if not rows.fury then
-                local frame = CreateFrame("Frame", nil, panel)
-                frame:SetSize(UI.CONTENT_WIDTH, 60)
-                frame.hcHeaderOwner = panel.hcHeaderOwner or panel
-                frame.hcRefresh, frame.hcRefreshAll = panel.hcRefresh, panel.hcRefreshAll
-                frame.check = UI.Check(frame, "Remind me to maintain Righteous Fury",
-                    "Show a reminder when Righteous Fury is missing. Enable this when tanking; it increases your threat. Off by default.", -4,
+            if not furyOption then
+                furyOption = UI.Check(panel, FURY_OPTION,
+                    "Show a reminder when Righteous Fury is missing. Enable this when tanking; it increases your threat. Off by default.", at - 10,
                     function() return not ns.IsBuffExcluded(fury) end,
                     function(value) ns.db.excludedBuffs[25780] = not value; ns.RefreshAll() end)
-                rows.fury = frame
             end
-            UI.RegisterRow(panel, rows.fury.check, "Remind me to maintain Righteous Fury")
-            at = place(rows.fury, at - 10) - 30
+            UI.RegisterRow(panel, furyOption, FURY_OPTION)
+            place(furyOption, at - 10)
+            at = at - 14 - furyOption:GetHeight()
         end
         if ns.DisplayRules then
             for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
