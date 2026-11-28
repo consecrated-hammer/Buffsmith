@@ -371,12 +371,26 @@ do
     assert(settings:Focus("Buffs", "Remind me to maintain Righteous Fury", "Paladin Blessings"))
     equal(#settings:Search("Warrior Wisdom priority", 1000), 0, "warrior Wisdom absent")
     local body = settings.pages.Buffs.bodies["Paladin Blessings"]
+    local fury = body.hcRows["Remind me to maintain Righteous Fury"]
+    local automatic = body.hcRows["Choose blessing automatically"]
+    local _, furyX = fury:GetPoint()
+    local _, blessingX = automatic:GetPoint()
+    equal(fury:GetParent(), automatic:GetParent(), "Fury uses the normal settings row parent")
+    equal(furyX, blessingX, "Fury lines up with the other blessing settings")
     local druidOption = "Match Druid blessings to talents"
-    assert(settings:Focus("Buffs", druidOption, "Paladin Blessings"))
-    local druidToggle = body.hcRows[druidOption].hcCheckbox
-    equal(druidToggle:GetChecked(), false, "Druid talent matching starts off")
-    druidToggle.scripts.OnClick(druidToggle)
+    equal(#settings:Search(druidOption, 1000), 0, "talent matching only appears in the Options menu")
+    assert(settings:Focus("Buffs", "Druid blessing options", "Paladin Blessings"))
+    local options = body.hcRows["Druid blessing options"]
+    local menu = ns.HammerCore.Menu
+    options.scripts.OnClick(options)
+    equal(menu:IsShown(), true, "Druid Options opens its menu")
+    equal(menu.items[1].spec.text, druidOption, "Druid Options contains talent matching")
+    equal(menu.items[1].spec.checked, false, "Druid talent matching starts off")
+    menu.items[1].scripts.OnClick(menu.items[1])
     equal(ns.db.blessings.druidTalents, true, "Druid talent matching toggle is saved")
+    options.scripts.OnClick(options)
+    equal(menu.items[1].spec.checked, true, "the reopened menu shows the saved check")
+    menu:Close()
     local blessingReset = body.hcRows["Reset blessing priorities"].button
     blessingReset.scripts.OnClick(blessingReset)
     equal(ns.db.blessings.druidTalents, true, "reset priorities keeps the opt-in")
@@ -390,7 +404,7 @@ do
     ns.db.blessings.automatic = false
     settings:Show("Buffs", "Paladin Blessings")
     assert(settings:Focus("Buffs", "Blessing to offer", "Paladin Blessings"))
-    equal(#settings:Search(druidOption, 1000), 0, "manual mode hides talent matching")
+    equal(#settings:Search("Druid blessing options", 1000), 0, "manual mode hides Druid blessing options")
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 end
 -- Class-only controls use the actual TOC load path on both clients.
