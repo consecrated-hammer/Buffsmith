@@ -296,10 +296,12 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(#settings:Search("Test Food", 1000), 0, "reopening settings refreshes hidden dynamic pages")
     owned = true
     ns.db.excludedBuffs[465], ns.db.excludedBuffs[2383] = true, true
+    ns.db.ignoredBuffs[465] = true
     ns.db.reminderPercent.buffBySpell[465] = 29
     ns.db.trackingChoice = 2383
     clickReset("Buffs", "Reset reminders", "Reminders")
     equal(ns.db.excludedBuffs[465], nil, "reminder reset clears buff exclusion")
+    equal(ns.db.ignoredBuffs[465], nil, "reminder reset restores the ignored row")
     equal(ns.db.excludedBuffs[2383], true, "reminder reset preserves tracking exclusion")
     equal(ns.db.reminderPercent.buffBySpell[465], nil, "reminder reset clears buff threshold")
     equal(ns.db.reminderPercent.food, 23, "reminder reset preserves food threshold")
@@ -417,9 +419,11 @@ do
     options.scripts.OnClick(options)
     equal(balance.button.text, "Kings", "reopening retains the assignment")
     local blessingReset = body.hcRows["Reset blessing priorities"].button
+    ns.db.excludedBuffs[19742], ns.db.ignoredBuffs[19742] = true, true
     blessingReset.scripts.OnClick(blessingReset)
     equal(ns.db.blessings.druidTalents, true, "reset priorities keeps the opt-in")
     equal(ns.db.blessings.druidAssignments.BALANCE, 20217, "reset priorities keeps custom assignments")
+    equal(ns.db.ignoredBuffs[19742], nil, "reset priorities restores ignored blessings")
     local mage = body.hcRows["Mage Wisdom priority"]
     mage.down.scripts.OnClick(mage.down)
     equal(ns.Blessings:Order("MAGE", ns.Blessings:Known())[1], 20217, "down button reorders")

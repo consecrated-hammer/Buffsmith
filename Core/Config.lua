@@ -73,7 +73,21 @@ end
 function ns.InitConfig()
     local existing = type(BuffsmithDB) == "table" and next(BuffsmithDB) ~= nil
     BuffsmithDB = type(BuffsmithDB) == "table" and BuffsmithDB or {}
+    local migrateBuffIgnores = type(BuffsmithDB.ignoredBuffs) ~= "table"
+    local migrateItemIgnores = type(BuffsmithDB.ignoredConsumables) ~= "table"
     BuffsmithDB = copyDefaults(BuffsmithDB, ns.defaults)
+    -- Older versions stored ignored and switched-off entries together. Keep
+    -- those exclusions restorable where players used to find them.
+    if migrateBuffIgnores then
+        for id, excluded in pairs(BuffsmithDB.excludedBuffs) do
+            if excluded == true then BuffsmithDB.ignoredBuffs[id] = true end
+        end
+    end
+    if migrateItemIgnores then
+        for id, excluded in pairs(BuffsmithDB.excludedConsumables) do
+            if excluded == true then BuffsmithDB.ignoredConsumables[id] = true end
+        end
+    end
     if type(BuffsmithDB.bindingZooms) ~= "table" then BuffsmithDB.bindingZooms = {} end
     for profile, zoom in pairs(BuffsmithDB.bindingZooms) do
         if type(profile) ~= "string" or (profile ~= "account" and not profile:match("^character:Player%-"))
@@ -95,10 +109,6 @@ function ns.InitConfig()
     if type(BuffsmithDB.consumableAuras) ~= "table" then BuffsmithDB.consumableAuras = {} end
     if type(BuffsmithDB.excludedConsumables) ~= "table" then BuffsmithDB.excludedConsumables = {} end
     if type(BuffsmithDB.excludedBuffs) ~= "table" then BuffsmithDB.excludedBuffs = {} end
-    -- Ignoring (shift-right-click) is separate from a switch being off: an
-    -- ignored entry leaves the settings lists, a switched-off one stays.
-    if type(BuffsmithDB.ignoredBuffs) ~= "table" then BuffsmithDB.ignoredBuffs = {} end
-    if type(BuffsmithDB.ignoredConsumables) ~= "table" then BuffsmithDB.ignoredConsumables = {} end
     if type(BuffsmithDB.buffDurations) ~= "table" then BuffsmithDB.buffDurations = {} end
     if type(BuffsmithDB.reminderPercent.buffBySpell) ~= "table" then BuffsmithDB.reminderPercent.buffBySpell = {} end
     if type(BuffsmithDB.reminderPercent.item) ~= "table" then BuffsmithDB.reminderPercent.item = {} end

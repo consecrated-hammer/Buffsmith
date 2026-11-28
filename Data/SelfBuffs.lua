@@ -354,7 +354,7 @@ function ns.ToggleGroupMember(entry)
         return
     end
     ns.db.groupOff[group] = nil
-    ns.db.excludedBuffs[entry.spellID] = nil
+    ns.db.excludedBuffs[entry.spellID] = false
     local spec = tostring(GetSpecialization and GetSpecialization() or 0)
     if type(ns.db.preferred[spec]) ~= "table" then ns.db.preferred[spec] = {} end
     ns.db.preferred[spec][group] = entry.spellID

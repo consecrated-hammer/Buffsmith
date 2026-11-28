@@ -161,7 +161,7 @@ do
     equal(db.excludedBuffs[465], nil, "Devotion is not ignored when Retribution is chosen")
     ns.ToggleGroupMember(retribution)
     equal(ns.SelectedInGroup("paladin-aura"), nil, "switching the chosen aura off turns the family off")
-    equal(db.excludedBuffs[7294], nil, "a switched-off aura stays out of ignored")
+    equal(db.excludedBuffs[7294], false, "the group switch leaves the aura individually enabled")
     for _, entry in ipairs(ns.KnownSelfBuffs()) do
         assert(entry.group ~= "paladin-aura", "a switched-off family offers no reminder")
     end
@@ -174,6 +174,13 @@ do
     db.preferred = {}
     for _, entry in ipairs(ns.KnownSelfBuffs()) do if entry.group == "paladin-aura" then chosen = entry end end
     equal(#chosen.members, 2, "without a choice any active aura satisfies the family")
+    SPELL_NAMES[32223] = "Crusader Aura"
+    knownIDs = { [465] = true, [32223] = true }
+    ns = load("Mainline", { excludedBuffs = {}, preferred = {}, groupOff = {} })
+    equal(ns.SelectedInGroup("paladin-aura"), 465, "Retail Crusader starts off")
+    ns.ToggleGroupMember({ spellID = 32223, group = "paladin-aura" })
+    equal(ns.SelectedInGroup("paladin-aura"), 32223, "Retail lets the player select default-off Crusader")
+    SPELL_NAMES[32223] = nil
     SPELL_NAMES[7294] = nil
 end
 

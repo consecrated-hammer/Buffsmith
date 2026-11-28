@@ -10,6 +10,16 @@ equal(ns.db.maxAlternatives, 3, "alternatives are capped")
 equal(type(ns.db.categories), "table", "categories are repaired")
 equal(ns.db.palettePoint[1], "CENTER", "palette point is repaired")
 equal(type(ns.db.excludedBuffs), "table", "buff exclusions are created")
+BuffsmithDB = { excludedBuffs = { [465] = true, [7294] = false }, excludedConsumables = { [9187] = true } }
+ns.InitConfig()
+equal(ns.db.ignoredBuffs[465], true, "old excluded buff stays in Ignored")
+equal(ns.db.ignoredBuffs[7294], nil, "explicitly enabled buff stays out of Ignored")
+equal(ns.db.ignoredConsumables[9187], true, "old excluded item stays in Ignored")
+ns.db.excludedBuffs[19740] = true
+ns.db.excludedConsumables[13452] = true
+ns.InitConfig()
+equal(ns.db.ignoredBuffs[19740], nil, "new switched-off buff is not migrated on reload")
+equal(ns.db.ignoredConsumables[13452], nil, "new switched-off item is not migrated on reload")
 equal(ns.db.showTooltip, true, "bar tooltips default on")
 equal(ns.db.tooltipSpellDescriptions, false, "spell descriptions default off like Salve")
 BuffsmithDB = { showTooltip = false, tooltipSpellDescriptions = true }

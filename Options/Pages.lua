@@ -508,6 +508,7 @@ local function buildReminders(panel, y)
     local reset = UI.PageReset(panel, y, function()
         for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
             ns.db.excludedBuffs[entry.spellID] = nil
+            ns.db.ignoredBuffs[entry.spellID] = nil
             ns.db.reminderPercent.buffBySpell[entry.spellID] = nil
             if ns.EXCLUSIVE_GROUPS[entry.group] then
                 ns.db.groupOff[entry.group] = nil

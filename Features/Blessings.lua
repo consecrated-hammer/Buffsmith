@@ -419,7 +419,10 @@ function B:BuildOptions(panel, y)
                 local current = self:Config()
                 ns.db.blessings = { automatic = true, keepActive = true, druidTalents = current.druidTalents,
                     druidAssignments = current.druidAssignments, orders = {} }
-                for id in pairs(valid) do ns.db.excludedBuffs[id] = nil end
+                for id in pairs(valid) do
+                    ns.db.excludedBuffs[id] = nil
+                    ns.db.ignoredBuffs[id] = nil
+                end
                 changed()
             end)
             reset.button:SetPoint("LEFT", 0, 0)
