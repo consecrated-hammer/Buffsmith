@@ -97,6 +97,11 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.17.0", date = "2026-11-29", items = {
+        { title = "Bear with me, I’m picking a blessing.", text = "Forever Paladins, pick a blessing for each Druid build and let Buffsmith check their talents. Open Assignments on the Druid row.", client = "forever", kind = "new", page = "Buffs", tab = "Paladin Blessings" },
+        { title = "One aura, one aspect", text = "Choose your Paladin aura or Hunter aspect. Buffsmith will remind you to switch if you have a different one up.", kind = "improved", page = "Buffs", tab = "Reminders" },
+        { title = "Save it for later", text = "Switched-off reminders stay in settings, ready when you want them back.", kind = "improved", page = "Buffs", tab = "Reminders" },
+    } },
     { version = "1.16.0", date = "2026-11-28", items = {
         { title = "Hands off my snacks", text = "Turn on Click only beside any Consumables category to skip it with the Next buff key. Its items are still clickable on the bar.", page = "Consumables", kind = "new" },
     } },

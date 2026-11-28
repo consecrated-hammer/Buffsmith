@@ -7,6 +7,12 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-11-29
+
+- **Bear with me, I’m picking a blessing.** Forever Paladins can pick a preferred blessing for Balance, Restoration, Feral damage, and Feral tank Druids. Open **Buffs > Paladin Blessings > Druid > Assignments** to set your picks and turn on talent matching. If Buffsmith can't use the assigned blessing, it works down your normal Druid priority list.
+- **One aura, one aspect.** Pick the Paladin aura or Hunter aspect you want to maintain under **Buffs > Reminders**. Buffsmith will offer your pick even if a different one is already active. Turn your pick off to pause the reminder.
+- **Save it for later.** Switched-off buff and consumable reminders stay in settings so they're easy to turn back on. Shift-right-click still sends them to **Ignored**.
+
 ## [1.16.0] - 2026-11-28
 
 - **Hands off my snacks.** Turn on **Click only** beside any Consumables category. The Next buff key skips that category, and you can still use its items by clicking their icons.
