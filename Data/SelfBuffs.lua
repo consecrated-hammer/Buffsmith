@@ -69,10 +69,11 @@ ns.SELF_BUFFS = {
     },
 }
 
--- Families where only one member can be active.  Settings show them as a
+-- Families where only one member can be active (paladin auras, hunter
+-- aspects).  Settings show them as a
 -- single choice: switching one member on switches the rest off, and
 -- switching the chosen member off turns the family off without ignoring it.
-ns.EXCLUSIVE_GROUPS = { ["paladin-aura"] = true }
+ns.EXCLUSIVE_GROUPS = { ["paladin-aura"] = true, ["hunter-aspect"] = true }
 
 -- Recovery abilities are learned-spell gated, not inferred from race names.
 ns.RECOVERY_SPELLS = {

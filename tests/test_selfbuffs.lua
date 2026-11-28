@@ -104,6 +104,13 @@ do
     db.excludedBuffs[13165] = true
     equal(ns.Actions:Entries()[1].spellID, 13163, "excluding Hawk offers Monkey")
     equal(#load("Mainline", db).KnownSelfBuffCandidates(), 0, "Retail does not gain legacy aspects")
+    -- Aspects are one settings choice, like paladin auras.
+    db = { excludedBuffs = {}, preferred = {}, groupOff = {} }
+    local hunter = load("Camelot", db)
+    equal(hunter.EXCLUSIVE_GROUPS["hunter-aspect"], true, "aspects are an exclusive family")
+    hunter.ToggleGroupMember({ spellID = 13163, group = "hunter-aspect" })
+    equal(hunter.SelectedInGroup("hunter-aspect"), 13163, "switching Monkey on selects it")
+    equal(db.excludedBuffs[13165], nil, "Hawk is not ignored when Monkey is chosen")
 end
 
 -- The reported Forever Paladin: Devotion Aura and Blessing of Might known.
