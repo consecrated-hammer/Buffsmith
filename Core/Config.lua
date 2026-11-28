@@ -35,6 +35,7 @@ ns.defaults = {
     consumableAuras = {},
     excludedConsumables = {},
     excludedBuffs = {},
+    groupOff = {},
     buffDurations = {},
     categories = { food = true, scroll = true, flask = true, other = true, weapon = true },
     clickOnlyCategories = {},
@@ -87,6 +88,7 @@ function ns.InitConfig()
     if type(BuffsmithDB.visibility) ~= "table" then BuffsmithDB.visibility = {} end
     BuffsmithDB.expanded = nil
     if type(BuffsmithDB.preferred) ~= "table" then BuffsmithDB.preferred = {} end
+    if type(BuffsmithDB.groupOff) ~= "table" then BuffsmithDB.groupOff = {} end
     if type(BuffsmithDB.reminderPercent) ~= "table" then BuffsmithDB.reminderPercent = {} end
     if type(BuffsmithDB.consumableAuras) ~= "table" then BuffsmithDB.consumableAuras = {} end
     if type(BuffsmithDB.excludedConsumables) ~= "table" then BuffsmithDB.excludedConsumables = {} end

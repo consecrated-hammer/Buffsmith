@@ -69,6 +69,11 @@ ns.SELF_BUFFS = {
     },
 }
 
+-- Families where only one member can be active.  Settings show them as a
+-- single choice: switching one member on switches the rest off, and
+-- switching the chosen member off turns the family off without ignoring it.
+ns.EXCLUSIVE_GROUPS = { ["paladin-aura"] = true }
+
 -- Recovery abilities are learned-spell gated, not inferred from race names.
 ns.RECOVERY_SPELLS = {
     { spellID = 1259705, label = "Read Leyline", resourceRecovery = true },
@@ -292,8 +297,11 @@ function ns.KnownSelfBuffs()
     local spec = tostring(GetSpecialization and GetSpecialization() or 0)
     local preferred = ns.db and ns.db.preferred and ns.db.preferred[spec]
     preferred = type(preferred) == "table" and preferred or {}
+    local groupOff = ns.db and ns.db.groupOff or {}
     for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
-        if not entry.group then
+        if entry.group and groupOff[entry.group] then
+            -- A switched-off family offers nothing.
+        elseif not entry.group then
             entries[#entries + 1] = entry
         else
             local group = groups[entry.group]
@@ -320,4 +328,26 @@ function ns.KnownSelfBuffs()
         end
     end
     return entries
+end
+
+-- The member an exclusive family offers, or nil while it is switched off.
+function ns.SelectedInGroup(group)
+    for _, entry in ipairs(ns.KnownSelfBuffs()) do
+        if entry.group == group then return entry.spellID end
+    end
+end
+
+-- Settings choice for an exclusive family member: on selects it and turns
+-- the family on; off on the selected member turns the family off.
+function ns.ToggleGroupMember(entry)
+    local group = entry.group
+    if ns.SelectedInGroup(group) == entry.spellID then
+        ns.db.groupOff[group] = true
+        return
+    end
+    ns.db.groupOff[group] = nil
+    ns.db.excludedBuffs[entry.spellID] = nil
+    local spec = tostring(GetSpecialization and GetSpecialization() or 0)
+    if type(ns.db.preferred[spec]) ~= "table" then ns.db.preferred[spec] = {} end
+    ns.db.preferred[spec][group] = entry.spellID
 end

@@ -509,6 +509,12 @@ local function buildReminders(panel, y)
         for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
             ns.db.excludedBuffs[entry.spellID] = nil
             ns.db.reminderPercent.buffBySpell[entry.spellID] = nil
+            if ns.EXCLUSIVE_GROUPS[entry.group] then
+                ns.db.groupOff[entry.group] = nil
+                for _, saved in pairs(ns.db.preferred) do
+                    if type(saved) == "table" then saved[entry.group] = nil end
+                end
+            end
         end
         ns.RefreshAll()
     end, "Reset reminders")
@@ -531,8 +537,14 @@ local function buildReminders(panel, y)
                     label = entry.name, when = entry,
                     icon = entry.icon, permanent = entry.permanent, resourceRecovery = entry.resourceRecovery,
                     caveat = entry.resourceRecovery and "In a group: shows only, no click or key" or nil,
-                    enabled = function() return not ns.IsBuffExcluded(entry) end,
-                    toggle = function() ns.db.excludedBuffs[entry.spellID] = not ns.IsBuffExcluded(entry) end,
+                    enabled = function()
+                        if ns.EXCLUSIVE_GROUPS[entry.group] then return ns.SelectedInGroup(entry.group) == entry.spellID end
+                        return not ns.IsBuffExcluded(entry)
+                    end,
+                    toggle = function()
+                        if ns.EXCLUSIVE_GROUPS[entry.group] then return ns.ToggleGroupMember(entry) end
+                        ns.db.excludedBuffs[entry.spellID] = not ns.IsBuffExcluded(entry)
+                    end,
                     get = function() return ns.Actions:Percent(entry) end,
                     set = function(value) ns.db.reminderPercent.buffBySpell[entry.spellID] = value end,
                     result = function() return ns.Actions:ReminderFor(entry) end,

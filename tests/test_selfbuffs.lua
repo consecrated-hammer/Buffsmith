@@ -142,6 +142,24 @@ do
     end
     knownIDs = { [183435] = true }
     assert(byLabel(load("Mainline").KnownSelfBuffs())["Retribution Aura"], "Retail offers its Retribution Aura")
+
+    -- Settings treat the family as one choice that never moves to ignored.
+    knownIDs = { [465] = true, [7294] = true }
+    db = { excludedBuffs = {}, preferred = {}, groupOff = {} }
+    ns = load("Camelot", db)
+    local devotion, retribution = { spellID = 465, group = "paladin-aura" }, { spellID = 7294, group = "paladin-aura" }
+    equal(ns.SelectedInGroup("paladin-aura"), 465, "Devotion is selected by default")
+    ns.ToggleGroupMember(retribution)
+    equal(ns.SelectedInGroup("paladin-aura"), 7294, "switching Retribution on selects it")
+    equal(db.excludedBuffs[465], nil, "Devotion is not ignored when Retribution is chosen")
+    ns.ToggleGroupMember(retribution)
+    equal(ns.SelectedInGroup("paladin-aura"), nil, "switching the chosen aura off turns the family off")
+    equal(db.excludedBuffs[7294], nil, "a switched-off aura stays out of ignored")
+    for _, entry in ipairs(ns.KnownSelfBuffs()) do
+        assert(entry.group ~= "paladin-aura", "a switched-off family offers no reminder")
+    end
+    ns.ToggleGroupMember(devotion)
+    equal(ns.SelectedInGroup("paladin-aura"), 465, "switching Devotion on turns the family back on")
     SPELL_NAMES[7294] = nil
 end
 
