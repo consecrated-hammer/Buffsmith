@@ -5,8 +5,14 @@ local B = {}
 ns.Blessings = B
 local MIGHT, KINGS, WISDOM = 19740, 20217, 19742
 local DRUID_TALENT_OPTION = "Match Druid blessings to talents"
-local DRUID_OPTIONS = "Druid blessing options"
+local DRUID_ASSIGNMENT_LABEL = "Druid blessing assignments"
 local FURY_OPTION = "Remind me to maintain Righteous Fury"
+local DEFAULT_ASSIGNMENT, CLASS_ORDER = -1, 0
+local druidAssignments = {
+    { "BALANCE", "Balance" }, { "RESTORATION", "Restoration" },
+    { "FERAL_DAMAGE", "Feral damage" }, { "FERAL_TANK", "Feral tank" },
+}
+local druidDefaults = { BALANCE = WISDOM, RESTORATION = WISDOM, FERAL_DAMAGE = MIGHT, FERAL_TANK = KINGS }
 local classes = {
     { "SELF", "My blessing" }, { "WARRIOR", "Warrior" }, { "ROGUE", "Rogue" },
     { "PALADIN", "Paladin" }, { "HUNTER", "Hunter" }, { "PRIEST", "Priest" },
@@ -30,6 +36,7 @@ function B:Config()
     if type(cfg.automatic) ~= "boolean" then cfg.automatic = true end
     if type(cfg.keepActive) ~= "boolean" then cfg.keepActive = true end
     if type(cfg.druidTalents) ~= "boolean" then cfg.druidTalents = false end
+    if type(cfg.druidAssignments) ~= "table" then cfg.druidAssignments = {} end
     if type(cfg.orders) ~= "table" then cfg.orders = {} end
     return cfg
 end
@@ -68,17 +75,24 @@ function B:Order(key, known)
     return order
 end
 
-local function druidBlessing(unit)
+local function druidBuild(unit)
     local tree = ns.DruidTalents and ns.DruidTalents:Get(unit)
-    if not tree then return nil end
-    if tree ~= "FERAL" then return WISDOM end
+    if tree ~= "FERAL" then return tree end
     local role = UnitGroupRolesAssigned and ns.Plain(UnitGroupRolesAssigned(unit))
-    if role == "HEALER" then return WISDOM end
-    if role == "TANK" then return KINGS end
-    if role == "DAMAGER" then return MIGHT end
+    if role == "HEALER" then return "RESTORATION" end
+    if role == "TANK" then return "FERAL_TANK" end
+    if role == "DAMAGER" then return "FERAL_DAMAGE" end
     local power = UnitPowerType and ns.Plain(UnitPowerType(unit))
-    if power == 1 then return KINGS end -- Bear uses rage.
-    if power == 3 then return MIGHT end -- Cat uses energy.
+    if power == 1 then return "FERAL_TANK" end -- Bear uses rage.
+    if power == 3 then return "FERAL_DAMAGE" end -- Cat uses energy.
+end
+
+local function druidBlessing(config, unit)
+    local build = druidBuild(unit)
+    if not build then return nil end
+    local assigned = config.druidAssignments[build]
+    if assigned == CLASS_ORDER then return nil end
+    return valid[assigned] and assigned or druidDefaults[build]
 end
 
 function B:LearnedSpellsChanged()
@@ -171,7 +185,7 @@ function B:Status(unit, group, readAura)
             end
         end
         if selected then
-            local preferred = hasAlternative and druidBlessing(unit)
+            local preferred = hasAlternative and druidBlessing(cfg, unit)
             return result(preferred and eligible[preferred] and preferred or selected)
         end
     end
@@ -213,7 +227,8 @@ function B:BuildOptions(panel, y)
         UI.AttachHint(b, hint, "Change this blessing's priority.")
         return b
     end
-    local layout, furyOption
+    local layout, furyOption, druidOpen
+    local druidRows = {}
     local function changed()
         ns.RefreshAll()
         panel.hcRefreshAll()
@@ -236,8 +251,60 @@ function B:BuildOptions(panel, y)
         frame:Show()
         return at - 30
     end
+    local function druidChoices(build)
+        local known = self:Known()
+        local default = druidDefaults[build]
+        local defaultLabel = known[default] and ("Default (" .. labels[default] .. ")") or "Default"
+        local values, names = { DEFAULT_ASSIGNMENT, CLASS_ORDER }, { defaultLabel, "Use Druid priority" }
+        for _, id in ipairs({ MIGHT, KINGS, WISDOM }) do
+            if known[id] then
+                values[#values + 1] = id
+                names[#names + 1] = labels[id]
+            end
+        end
+        return values, names
+    end
+    local function showDruidRow(control, label, at)
+        druidRows[label] = control
+        UI.RegisterRow(panel, control, label)
+        place(control, at)
+        return at - control:GetHeight() - 4
+    end
+    local function layoutDruid(at)
+        local toggle = druidRows[DRUID_TALENT_OPTION] or UI.Check(panel, DRUID_TALENT_OPTION,
+            "Inspect nearby Druids to use the preferred blessings below.", at,
+            function() return self:Config().druidTalents end,
+            function(value) self:Config().druidTalents = value; ns.RefreshAll() end)
+        at = showDruidRow(toggle, DRUID_TALENT_OPTION, at)
+        for _, assignment in ipairs(druidAssignments) do
+            local key, label = assignment[1], assignment[2] .. " blessing"
+            local control = druidRows[label] or UI.DynamicDropdown(panel, label,
+                "Prefer this blessing when available. Default: " .. labels[druidDefaults[key]] .. ".", at,
+                function() return druidChoices(key) end,
+                function()
+                    local assigned = self:Config().druidAssignments[key]
+                    if assigned == CLASS_ORDER then return CLASS_ORDER end
+                    if not valid[assigned] then return DEFAULT_ASSIGNMENT end
+                    if not self:Known()[assigned] then return CLASS_ORDER end
+                    return assigned
+                end,
+                function(value)
+                    local assignments = self:Config().druidAssignments
+                    if value == DEFAULT_ASSIGNMENT then assignments[key] = nil
+                    else assignments[key] = value end
+                    ns.RefreshAll()
+                end)
+            at = showDruidRow(control, label, at)
+        end
+        return at
+    end
     layout = function()
         if furyOption then furyOption:Hide() end
+        for label, control in pairs(druidRows) do
+            if control.hcCloseMenu then control.hcCloseMenu() end
+            control:Hide()
+            if owner.hcRows then owner.hcRows[label] = nil end
+        end
         for _, frame in pairs(rows) do
             frame:Hide()
             if frame.rules then frame.rules:Hide() end
@@ -246,7 +313,7 @@ function B:BuildOptions(panel, y)
         if owner.hcRows then
             owner.hcRows["Blessing to offer"] = nil
             owner.hcRows[FURY_OPTION] = nil
-            owner.hcRows[DRUID_OPTIONS] = nil
+            owner.hcRows[DRUID_ASSIGNMENT_LABEL] = nil
         end
         local at, known, cfg = top, self:Known(), self:Config()
         if cfg.automatic then
@@ -264,22 +331,15 @@ function B:BuildOptions(panel, y)
                     end
                     header.expand:SetText(expanded[key] and "-" or "+")
                     if key == "DRUID" then
-                        if not header.options then
-                            header.options = button(header, "Options", 66, function(anchor)
-                                ns.HammerCore.Menu:Open({ {
-                                    text = DRUID_TALENT_OPTION,
-                                    checked = self:Config().druidTalents,
-                                    func = function()
-                                        local current = self:Config()
-                                        current.druidTalents = not current.druidTalents
-                                        ns.RefreshAll()
-                                    end,
-                                } }, anchor, 250)
+                        if not header.assignments then
+                            header.assignments = button(header, "Assignments", 95, function()
+                                druidOpen = not druidOpen
+                                layout()
                             end)
-                            header.options:SetPoint("RIGHT", header.expand, "LEFT", -4, 0)
-                            UI.AttachHint(header.options, DRUID_OPTIONS, "Open extra options for buffing Druids.")
+                            header.assignments:SetPoint("RIGHT", header.expand, "LEFT", -4, 0)
+                            UI.AttachHint(header.assignments, DRUID_ASSIGNMENT_LABEL, "Choose a preferred blessing for each Druid build.")
                         end
-                        UI.RegisterRow(panel, header.options, DRUID_OPTIONS)
+                        UI.RegisterRow(panel, header.assignments, DRUID_ASSIGNMENT_LABEL)
                     end
                     at = place(header, at)
                     do
@@ -301,6 +361,7 @@ function B:BuildOptions(panel, y)
                             if expanded[key] then at = place(entry, at) end
                         end
                     end
+                    if key == "DRUID" and druidOpen then at = layoutDruid(at) end
                 end
             end
         else
@@ -355,8 +416,9 @@ function B:BuildOptions(panel, y)
         local reset = row("reset", "Reset blessing priorities")
         if not reset.button then
             reset.button = button(reset, "Reset blessing priorities", 210, function()
-                ns.db.blessings = { automatic = true, keepActive = true,
-                    druidTalents = self:Config().druidTalents, orders = {} }
+                local current = self:Config()
+                ns.db.blessings = { automatic = true, keepActive = true, druidTalents = current.druidTalents,
+                    druidAssignments = current.druidAssignments, orders = {} }
                 for id in pairs(valid) do ns.db.excludedBuffs[id] = nil end
                 changed()
             end)

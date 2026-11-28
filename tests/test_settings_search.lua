@@ -378,22 +378,48 @@ do
     equal(fury:GetParent(), automatic:GetParent(), "Fury uses the normal settings row parent")
     equal(furyX, blessingX, "Fury lines up with the other blessing settings")
     local druidOption = "Match Druid blessings to talents"
-    equal(#settings:Search(druidOption, 1000), 0, "talent matching only appears in the Options menu")
-    assert(settings:Focus("Buffs", "Druid blessing options", "Paladin Blessings"))
-    local options = body.hcRows["Druid blessing options"]
-    local menu = ns.HammerCore.Menu
+    equal(#settings:Search(druidOption, 1000), 0, "talent matching starts collapsed")
+    assert(settings:Focus("Buffs", "Druid blessing assignments", "Paladin Blessings"))
+    local options = body.hcRows["Druid blessing assignments"]
+    local controls = {}
+    local UI = ns.HammerCore.UI
+    local dropdown = UI.DynamicDropdown
+    UI.DynamicDropdown = function(panel, label, hint, y, choices, get, set)
+        local row, nextY, button = dropdown(panel, label, hint, y, choices, get, set)
+        controls[label] = { choices = choices, button = button }
+        return row, nextY, button
+    end
     options.scripts.OnClick(options)
-    equal(menu:IsShown(), true, "Druid Options opens its menu")
-    equal(menu.items[1].spec.text, druidOption, "Druid Options contains talent matching")
-    equal(menu.items[1].spec.checked, false, "Druid talent matching starts off")
-    menu.items[1].scripts.OnClick(menu.items[1])
+    UI.DynamicDropdown = dropdown
+    for _, label in ipairs({ "Balance", "Restoration", "Feral damage", "Feral tank" }) do
+        assert(body.hcRows[label .. " blessing"]:IsShown(), "Assign a blessing for " .. label)
+    end
+    local toggle = body.hcRows[druidOption].hcCheckbox
+    equal(toggle:GetChecked(), false, "Druid talent matching starts off")
+    toggle.scripts.OnClick(toggle)
     equal(ns.db.blessings.druidTalents, true, "Druid talent matching toggle is saved")
+    local balance = controls["Balance blessing"]
+    equal(balance.button.text, "Default (Wisdom)", "dropdown displays the default blessing")
+    local created, createFrame = {}, CreateFrame
+    CreateFrame = function(...)
+        local frame = createFrame(...)
+        created[#created + 1] = frame
+        return frame
+    end
+    balance.button.scripts.OnClick(balance.button)
+    CreateFrame = createFrame
+    for _, frame in ipairs(created) do
+        if frame.value == 20217 then frame.scripts.OnClick(frame); break end
+    end
+    equal(ns.db.blessings.druidAssignments.BALANCE, 20217, "custom Balance blessing is saved")
     options.scripts.OnClick(options)
-    equal(menu.items[1].spec.checked, true, "the reopened menu shows the saved check")
-    menu:Close()
+    equal(#settings:Search(druidOption, 1000), 0, "collapse hides the talent switch and assignments")
+    options.scripts.OnClick(options)
+    equal(balance.button.text, "Kings", "reopening retains the assignment")
     local blessingReset = body.hcRows["Reset blessing priorities"].button
     blessingReset.scripts.OnClick(blessingReset)
     equal(ns.db.blessings.druidTalents, true, "reset priorities keeps the opt-in")
+    equal(ns.db.blessings.druidAssignments.BALANCE, 20217, "reset priorities keeps custom assignments")
     local mage = body.hcRows["Mage Wisdom priority"]
     mage.down.scripts.OnClick(mage.down)
     equal(ns.Blessings:Order("MAGE", ns.Blessings:Known())[1], 20217, "down button reorders")
@@ -401,10 +427,12 @@ do
     ns.ResetSpellbook()
     settings:Show("Buffs", "Paladin Blessings")
     equal(#settings:Search("Mage Wisdom priority", 1000), 0, "lost spell leaves search")
+    local balanceChoices = balance.choices()
+    equal(#balanceChoices, 4, "unlearned Wisdom is removed from the dropdown")
     ns.db.blessings.automatic = false
     settings:Show("Buffs", "Paladin Blessings")
     assert(settings:Focus("Buffs", "Blessing to offer", "Paladin Blessings"))
-    equal(#settings:Search("Druid blessing options", 1000), 0, "manual mode hides Druid blessing options")
+    equal(#settings:Search("Druid blessing assignments", 1000), 0, "manual mode hides Druid blessing assignments")
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 end
 -- Class-only controls use the actual TOC load path on both clients.

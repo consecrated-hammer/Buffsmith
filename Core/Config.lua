@@ -40,7 +40,7 @@ ns.defaults = {
     clickOnlyCategories = {},
     maxAlternatives = 3,
     preferred = {},
-    blessings = { automatic = true, keepActive = true, druidTalents = false, orders = {} },
+    blessings = { automatic = true, keepActive = true, druidTalents = false, druidAssignments = {}, orders = {} },
     classBuffs = {},
     displayRules = {},
 }
