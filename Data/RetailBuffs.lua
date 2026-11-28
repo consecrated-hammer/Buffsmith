@@ -9,7 +9,12 @@ if ns.TARGET == "Camelot" then return end
 ns.SELF_BUFFS = {
     DRUID = { { spellID = 1126, auraID = 1126, label = "Mark of the Wild", target = true } },
     MAGE = { { spellID = 1459, auraID = 1459, label = "Arcane Intellect", target = true } },
-    PALADIN = { { spellID = 465, auraID = 465, label = "Devotion Aura", permanent = true } },
+    PALADIN = {
+        { spellID = 465, auraID = 465, label = "Devotion Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 183435, auraID = 183435, label = "Retribution Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 317920, auraID = 317920, label = "Concentration Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 32223, auraID = 32223, label = "Crusader Aura", permanent = true, group = "paladin-aura", defaultOff = true },
+    },
     PRIEST = { { spellID = 21562, auraID = 21562, label = "Power Word: Fortitude", target = true } },
     ROGUE = {
         { spellID = 2823, auraID = 2823, label = "Deadly Poison", group = "rogue-lethal" },

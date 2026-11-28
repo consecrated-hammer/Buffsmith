@@ -118,6 +118,33 @@ do
     equal(buffs["Seal of Righteousness"], nil, "an unknown seal stays absent")
 end
 
+-- Paladin auras are one family: a newly learned aura is offered when it is
+-- the only one known, any active aura satisfies the family, and turning
+-- Devotion off offers Retribution instead.
+do
+    SPELL_NAMES[7294] = "Retribution Aura"
+    playerClass, knownIDs, book = "PALADIN", { [7294] = true }, nil
+    local buffs = byLabel(load("Camelot").KnownSelfBuffs())
+    assert(buffs["Retribution Aura"], "Retribution Aura alone is offered on Forever")
+    equal(buffs["Retribution Aura"].permanent, true, "Retribution Aura is a standing aura")
+    knownIDs = { [465] = true, [7294] = true }
+    local db = { excludedBuffs = {} }
+    local ns = load("Camelot", db)
+    local entries = ns.KnownSelfBuffs()
+    local auras = {}
+    for _, entry in ipairs(entries) do if entry.group == "paladin-aura" then auras[#auras + 1] = entry end end
+    equal(#auras, 1, "the aura family collapses to one reminder")
+    equal(auras[1].spellID, 465, "Devotion leads the family by default")
+    equal(#auras[1].members, 2, "every known aura satisfies the family")
+    db.excludedBuffs[465] = true
+    for _, entry in ipairs(ns.KnownSelfBuffs()) do
+        if entry.group == "paladin-aura" then equal(entry.spellID, 7294, "turning Devotion off offers Retribution") end
+    end
+    knownIDs = { [183435] = true }
+    assert(byLabel(load("Mainline").KnownSelfBuffs())["Retribution Aura"], "Retail offers its Retribution Aura")
+    SPELL_NAMES[7294] = nil
+end
+
 -- A later rank found only by spellbook name is selected on Forever, while the
 -- stable settings identity stays the rank 1 ID.
 do
@@ -179,8 +206,8 @@ end
 -- Retail replaces both catalogues; Forever keeps its own.
 do
     local forever, retail = load("Camelot"), load("Mainline")
-    equal(forever.SELF_BUFFS.PALADIN[3].label, "Blessing of Might", "Forever keeps the Camelot Paladin table")
-    equal(#retail.SELF_BUFFS.PALADIN, 1, "Retail replaces the Paladin table")
+    equal(forever.SELF_BUFFS.PALADIN[9].label, "Blessing of Might", "Forever keeps the Camelot Paladin table")
+    equal(#retail.SELF_BUFFS.PALADIN, 4, "Retail replaces the Paladin table")
     equal(retail.SELF_BUFFS.EVOKER[1].label, "Blessing of the Bronze", "Retail adds Evoker")
     equal(retail.PARTY_BUFFS.PALADIN, nil, "Retail replaces party coverage")
     equal(forever.PARTY_BUFFS.PALADIN[1].label, "Blessing of Might", "Forever keeps Paladin coverage")

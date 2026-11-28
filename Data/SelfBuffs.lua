@@ -32,7 +32,15 @@ ns.SELF_BUFFS = {
         { spellID = 7302, auraID = 7302, label = "Ice Armor", permanent = true },
     },
     PALADIN = {
-        { spellID = 465, auraID = 465, label = "Devotion Aura", permanent = true },
+        -- A paladin keeps one aura of their own: any active aura satisfies the
+        -- family, and turning one off offers the next known aura.
+        { spellID = 465, auraID = 465, label = "Devotion Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 7294, auraID = 7294, label = "Retribution Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 19746, auraID = 19746, label = "Concentration Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 20218, auraID = 20218, label = "Sanctity Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 19876, auraID = 19876, label = "Shadow Resistance Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 19888, auraID = 19888, label = "Frost Resistance Aura", permanent = true, group = "paladin-aura" },
+        { spellID = 19891, auraID = 19891, label = "Fire Resistance Aura", permanent = true, group = "paladin-aura" },
         { spellID = 20154, auraID = 20154, label = "Seal of Righteousness", short = true },
         -- A paladin maintains one of their own blessings per target.  Rank
         -- IDs above rank 1 are unverified on Forever, so the spellbook name
