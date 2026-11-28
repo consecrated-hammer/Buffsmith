@@ -521,7 +521,7 @@ local function buildReminders(panel, y)
     local function layout()
         local sliders = false
         for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
-            if ns.db.excludedBuffs[entry.spellID] ~= true and not entry.permanent and not ns.IsBuffExcluded(entry) then
+            if (ns.db.ignoredBuffs or {})[entry.spellID] ~= true and not entry.permanent and not ns.IsBuffExcluded(entry) then
                 sliders = true; break
             end
         end
@@ -530,7 +530,7 @@ local function buildReminders(panel, y)
         local shown = 0
         for _, buff in ipairs(ns.KnownSelfBuffCandidates()) do
             local entry = buff
-            if ns.db.excludedBuffs[entry.spellID] ~= true
+            if (ns.db.ignoredBuffs or {})[entry.spellID] ~= true
                 and not (ns.Blessings and ns.Blessings:Enabled() and (entry.group == "paladin-blessing" or entry.spellID == 25780)) then
                 shown = shown + 1
                 y = pool:Place(entry.spellID .. ":" .. entry.castID, y, function() return {
@@ -738,7 +738,7 @@ HC.Settings:NewPage({ name = "Consumables", columns = 1, description = "Items ap
             pool.visible = function() return ns.db.categories[key] end
             for _, item in ipairs(ns.Inventory:OwnedChoices(key)) do
                 local entry = item
-                if not ns.db.excludedConsumables[entry.itemID] then
+                if not (ns.db.ignoredConsumables or {})[entry.itemID] then
                     y = pool:Place("item:" .. entry.itemID, y, function() return {
                         label = entry.name, icon = entry.icon, indent = CHILD_INDENT, when = entry,
                         enabled = function() return not ns.db.excludedConsumables[entry.itemID] end,

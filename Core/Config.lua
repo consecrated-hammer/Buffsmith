@@ -35,6 +35,8 @@ ns.defaults = {
     consumableAuras = {},
     excludedConsumables = {},
     excludedBuffs = {},
+    ignoredBuffs = {},
+    ignoredConsumables = {},
     groupOff = {},
     buffDurations = {},
     categories = { food = true, scroll = true, flask = true, other = true, weapon = true },
@@ -93,6 +95,10 @@ function ns.InitConfig()
     if type(BuffsmithDB.consumableAuras) ~= "table" then BuffsmithDB.consumableAuras = {} end
     if type(BuffsmithDB.excludedConsumables) ~= "table" then BuffsmithDB.excludedConsumables = {} end
     if type(BuffsmithDB.excludedBuffs) ~= "table" then BuffsmithDB.excludedBuffs = {} end
+    -- Ignoring (shift-right-click) is separate from a switch being off: an
+    -- ignored entry leaves the settings lists, a switched-off one stays.
+    if type(BuffsmithDB.ignoredBuffs) ~= "table" then BuffsmithDB.ignoredBuffs = {} end
+    if type(BuffsmithDB.ignoredConsumables) ~= "table" then BuffsmithDB.ignoredConsumables = {} end
     if type(BuffsmithDB.buffDurations) ~= "table" then BuffsmithDB.buffDurations = {} end
     if type(BuffsmithDB.reminderPercent.buffBySpell) ~= "table" then BuffsmithDB.reminderPercent.buffBySpell = {} end
     if type(BuffsmithDB.reminderPercent.item) ~= "table" then BuffsmithDB.reminderPercent.item = {} end

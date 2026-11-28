@@ -796,14 +796,24 @@ function Actions:Dismiss(entry)
     if key then self.suppressed[key] = true end
 end
 
+-- Ignored stores, created on demand for saved data from older versions.
+local function ignoredStore(name)
+    if type(ns.db[name]) ~= "table" then ns.db[name] = {} end
+    return ns.db[name]
+end
+
 -- Shift-right-click: a lasting exclusion, reversible from the Buffs or
 -- Consumables page.  Party notices have no saved exclusion, so they dismiss.
 function Actions:Ignore(entry)
     if entry.kind == "item" then
         ns.db.excludedConsumables[entry.itemID] = true
+        ignoredStore("ignoredConsumables")[entry.itemID] = true
     elseif entry.kind == "spell" then
         if entry.tracking and ns.Tracking and ns.Tracking.SetEnabled then ns.Tracking:SetEnabled(entry, false, true)
-        else ns.db.excludedBuffs[entry.spellID] = true end
+        else
+            ns.db.excludedBuffs[entry.spellID] = true
+            ignoredStore("ignoredBuffs")[entry.spellID] = true
+        end
     else
         self:Dismiss(entry)
     end
@@ -830,7 +840,7 @@ function Actions:IgnoredEntries()
             for _, entry in ipairs(ns.Tracking:Available()) do currentBuffs[entry.spellID] = entry end
         end
     end
-    for spellID, ignored in pairs(ns.db.excludedBuffs) do
+    for spellID, ignored in pairs(ignoredStore("ignoredBuffs")) do
         if ignored == true and (not currentBuffs or currentBuffs[spellID])
             and not (ns.Tracking and ns.Tracking.IsIgnored
                 and (trackingByID[spellID] or ns.Tracking.DEFAULT_ON and ns.Tracking.DEFAULT_ON[spellID])) then
@@ -852,7 +862,7 @@ function Actions:IgnoredEntries()
             end
         end
     end
-    for itemID, ignored in pairs(ns.db.excludedConsumables) do
+    for itemID, ignored in pairs(ignoredStore("ignoredConsumables")) do
         if ignored == true then
             local name, _, _, _, icon = ns.Inventory.ItemInfo(itemID)
             if not name and C_Item and C_Item.RequestLoadItemDataByID then
@@ -882,8 +892,10 @@ function Actions:Restore(kind, id)
             end
         end
         ns.db.excludedBuffs[id] = false
+        ignoredStore("ignoredBuffs")[id] = nil
     else
         ns.db.excludedConsumables[id] = nil
+        ignoredStore("ignoredConsumables")[id] = nil
     end
 end
 

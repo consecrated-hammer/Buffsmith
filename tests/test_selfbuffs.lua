@@ -317,12 +317,15 @@ do
     equal(ns.db.excludedConsumables[4599], true, "an ignored item is excluded")
     ns.Actions:Ignore({ kind = "spell", spellID = 19740 })
     equal(ns.db.excludedBuffs[19740], true, "an ignored buff is excluded")
+    equal(ns.db.ignoredBuffs[19740], true, "an ignored buff is listed on Ignored")
+    equal(ns.db.ignoredConsumables[4599], true, "an ignored item is listed on Ignored")
     local notice = { kind = "notice", providerClass = "MAGE", spellID = 1459 }
     ns.Actions:Ignore(notice)
     equal(ns.Actions.suppressed[ns.Actions:Key(notice)], true, "a party notice is dismissed")
 end
 
--- The Ignored page lists explicit exclusions only, and restores them.
+-- The Ignored page lists shift-right-click ignores only, and restores them.
+-- A switch that is merely off stays in its settings list instead.
 do
     C_Spell = { GetSpellInfo = function(spellID)
         return { name = spellID == 43308 and "Find Fish" or SPELL_NAMES[spellID], iconID = 1 }
@@ -330,12 +333,14 @@ do
     C_Item = nil
     local ns = { Plain = function(value) return value end,
         db = { excludedBuffs = { [19740] = true, [1126] = true, [20154] = false, [465] = nil },
-            excludedConsumables = { [4599] = true } },
+            excludedConsumables = { [4599] = true, [4600] = true },
+            ignoredBuffs = { [19740] = true, [1126] = true }, ignoredConsumables = { [4599] = true } },
         Inventory = { ItemInfo = function(itemID) return itemID == 4599 and "Cured Ham Steak" or nil, nil, nil, nil, 2 end },
         Tracking = { Available = function() return { { spellID = 43308, name = "Find Fish" } } end },
-        KnownSelfBuffCandidates = function() return { { spellID = 19740 } } end }
+        KnownSelfBuffCandidates = function() return { { spellID = 19740 }, { spellID = 20154 }, { spellID = 25780 } } end }
     assert(loadfile("Features/Actions.lua"))("Buffsmith", ns)
-    ns.db.excludedBuffs[43308] = true
+    ns.db.excludedBuffs[43308], ns.db.ignoredBuffs[43308] = true, true
+    ns.db.excludedBuffs[25780] = true
     local ignored = ns.Actions:IgnoredEntries()
     equal(#ignored, 3, "current-character buffs and tracking exclusions are listed")
     equal(ignored[1].name, "Blessing of Might", "buffs are listed first")
@@ -346,6 +351,7 @@ do
     ns.Actions:Restore("item", 4599)
     equal(ns.db.excludedBuffs[19740], false, "a restored buff is explicitly on")
     equal(ns.db.excludedConsumables[4599], nil, "a restored item is included")
+    equal(ns.db.ignoredBuffs[19740], nil, "a restored buff is no longer ignored")
     equal(#ns.Actions:IgnoredEntries(), 0, "nothing remains ignored")
 end
 
