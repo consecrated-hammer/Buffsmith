@@ -321,7 +321,14 @@ function ns.KnownSelfBuffs()
         local group = entries[index]
         if group.members then
             if group.offered then
-                group.offered.members = group.members
+                local offered = group.offered
+                if ns.EXCLUSIVE_GROUPS[offered.group] and preferred[offered.group] == offered.spellID then
+                    -- A chosen aura or aspect is the one wanted: another
+                    -- member being active still prompts a switch.
+                    offered.members = nil
+                else
+                    offered.members = group.members
+                end
                 entries[index] = group.offered
             else
                 table.remove(entries, index)

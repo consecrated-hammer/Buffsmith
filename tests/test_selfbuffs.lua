@@ -167,6 +167,13 @@ do
     end
     ns.ToggleGroupMember(devotion)
     equal(ns.SelectedInGroup("paladin-aura"), 465, "switching Devotion on turns the family back on")
+    ns.ToggleGroupMember(retribution)
+    local chosen
+    for _, entry in ipairs(ns.KnownSelfBuffs()) do if entry.group == "paladin-aura" then chosen = entry end end
+    equal(chosen.members, nil, "a chosen aura is only satisfied by itself, so Devotion prompts a switch")
+    db.preferred = {}
+    for _, entry in ipairs(ns.KnownSelfBuffs()) do if entry.group == "paladin-aura" then chosen = entry end end
+    equal(#chosen.members, 2, "without a choice any active aura satisfies the family")
     SPELL_NAMES[7294] = nil
 end
 
