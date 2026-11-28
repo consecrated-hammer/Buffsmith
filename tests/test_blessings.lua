@@ -206,6 +206,15 @@ reply('unrelated')
 eq(refreshes, 0, 'ignore another GUID reply')
 reply(currentGUID)
 eq(action('target'), W, 'Balance points favour Wisdom')
+local assignments = B:Config().druidAssignments
+assignments.BALANCE = M
+eq(action('target'), M, 'configured Balance blessing takes priority')
+ns.db.excludedBuffs[M] = true
+eq(action('target'), K, 'excluded assignment falls back to Druid priority')
+ns.db.excludedBuffs[M] = nil
+assignments.BALANCE = 0
+eq(action('target'), K, 'explicit class order uses the saved Druid fallback')
+assignments.BALANCE = nil
 eq(refreshes, 1, 'completed inspection refreshes normal recommendations')
 auras.target = { [K] = aura('player', 20) }
 eq(action('target'), K, 'talent choice preserves own active blessing')
