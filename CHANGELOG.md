@@ -7,6 +7,10 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-11-29
+
+- **No rod, no bait.** Fishing lures and other fishing extras only show up while you've got a fishing rod equipped. Pop a rod on and they're back.
+
 ## [1.17.0] - 2026-11-29
 
 - **Bear with me, I’m picking a blessing.** Forever Paladins can pick a preferred blessing for Balance, Restoration, Feral damage, and Feral tank Druids. Open **Buffs > Paladin Blessings > Druid > Assignments** to set your picks and turn on talent matching. If Buffsmith can't use the assigned blessing, it works down your normal Druid priority list.
