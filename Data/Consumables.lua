@@ -2,6 +2,17 @@ local addonName, ns = ...
 
 ns.GALLOPING_AURA_ID = 1289654
 
+-- Fishing lures can be listed as generic consumables, including on clients
+-- where their tooltips don't use the English timed-buff wording.
+ns.FISHING_LURES = {
+    [6529] = true, -- Shiny Bauble
+    [6530] = true, -- Nightcrawlers
+    [6532] = true, -- Bright Baubles
+    [6533] = true, -- Aquadynamic Fish Attractor
+    [6811] = true, -- Aquadynamic Fish Lens
+    [7307] = true, -- Flesh Eating Worm
+}
+
 -- Placement does not directly apply these effects. Use the actual camp aura
 -- rather than learning an unrelated aura immediately after placing an object.
 ns.CAMPING_ITEMS = {

@@ -2,6 +2,7 @@ local addonName, ns = ...
 
 ns.Inventory = { items = {}, lastStatus = "not scanned" }
 local Inventory = ns.Inventory
+local FISHING_LURES = ns.FISHING_LURES or {}
 
 local function campRule(itemID)
     return ns.TARGET == "Camelot" and ns.CAMPING_ITEMS[itemID] or nil
@@ -187,7 +188,7 @@ end
 
 local function classify(itemType, itemSubType, itemName, itemID)
     if itemType ~= ITEM_CLASS_CONSUMABLE and itemType ~= "Consumable" then return nil end
-    if campRule(itemID) then return "other" end
+    if campRule(itemID) or FISHING_LURES[itemID] then return "other" end
     if itemSubType ~= POTION and isPoison(itemSubType, itemName) then return "weapon" end
     local food = ns.CONSUMABLE_CATEGORIES.food.subtypes[itemSubType] or itemSubType == "Food & Drink"
     if food then
@@ -339,6 +340,22 @@ end
 
 Inventory.ItemInfo = itemInfo
 
+local function fishingRodEquipped()
+    if not GetInventoryItemID then return false end
+    -- Retail equips its rod in FishingToolSlot without replacing the weapon.
+    if ns.TARGET == "Mainline" and GetInventorySlotInfo then
+        local ok, slot = pcall(GetInventorySlotInfo, "FishingToolSlot")
+        if ok and type(slot) == "number" and ns.Plain(GetInventoryItemID("player", slot)) then return true end
+    end
+    local id = ns.Plain(GetInventoryItemID("player", 16))
+    local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    if not id or not instant then return false end
+    local ok, _, _, _, _, _, class, subclass = pcall(instant, id)
+    local weapon = Enum and Enum.ItemClass and Enum.ItemClass.Weapon or 2
+    local pole = Enum and Enum.ItemWeaponSubclass and Enum.ItemWeaponSubclass.Fishingpole or 20
+    return ok and ns.Plain(class) == weapon and ns.Plain(subclass) == pole
+end
+
 -- What an item does, for the bar tooltip. Food reads as its Well Fed buff
 -- ("Well fed: 25 Stamina for 1 hour."); anything else is its "Use:" line.
 -- Only read on hover, and cached once the item data has loaded.
@@ -369,6 +386,13 @@ function Inventory:ItemEffect(itemID)
     return effect
 end
 
+local function fishingExtra(inventory, itemID, category, skill)
+    if FISHING_LURES[itemID] then return true end
+    if category ~= "other" and category ~= "weapon" then return false end
+    local effect = inventory:ItemEffect(itemID)
+    return effect ~= nil and effect:lower():find(skill, 1, true) ~= nil
+end
+
 function Inventory:Refresh()
     if ns.IsCombatLocked() then
         self.lastStatus = "deferred: combat lockdown"
@@ -380,6 +404,8 @@ function Inventory:Refresh()
     self.lastItemInfoAPI = "not queried"
     self.lastContainerAPI = "not queried"
     self.lastUsabilityAPI = "not queried"
+    local rodEquipped = fishingRodEquipped()
+    local fishingSkill = spellName(131474) or spellName(7620) or "fishing"
     local maxBags = NUM_BAG_SLOTS or 4
     for bag = 0, maxBags do
         for slot = 1, bagSlots(bag) do
@@ -394,10 +420,13 @@ function Inventory:Refresh()
                     if category then
                         local record = found[category][itemID]
                         if not record then
+                            local fishing = fishingExtra(self, itemID, category, fishingSkill)
                             local usable, known = itemUsable(itemID)
+                            if fishing and not rodEquipped then usable, known = false, true end
                             record = { kind = "item", itemID = itemID, name = name,
                                 itemLink = link or ("item:" .. itemID), icon = icon or 134400,
-                                category = category, count = 0, usable = usable, usabilityKnown = known, poison = category == "weapon" and isPoison(itemSubType, name) or nil }
+                                category = category, count = 0, usable = usable, usabilityKnown = known,
+                                fishing = fishing, poison = category == "weapon" and isPoison(itemSubType, name) or nil }
                             found[category][itemID] = record
                         end
                         record.count = record.count + bagItemCount(bag, slot)
@@ -478,9 +507,11 @@ function Inventory:RefreshUsability()
     if not self.ownedItems then return false end
     self.usabilityDeferred = nil
     local changed = false
+    local rodEquipped = fishingRodEquipped()
     for _, records in pairs(self.ownedItems) do
         for _, item in ipairs(records) do
             local usable, known = itemUsable(item.itemID)
+            if item.fishing and not rodEquipped then usable, known = false, true end
             local remaining = itemCooldown(item.itemID)
             local cooling = remaining ~= nil
             local mappingValid

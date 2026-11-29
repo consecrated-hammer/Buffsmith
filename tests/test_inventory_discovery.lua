@@ -42,3 +42,39 @@ assert(summary:find("Coyote Steak: 1m left", 1, true), "mixed availability retai
 assert(summary:find("1 currently unavailable", 1, true), "mixed availability appends unavailable count")
 eq(#ns.Inventory:Choices("food"), 1, "restricted item remains excluded from cast choices")
 assert(ns.Inventory.lastStatus:find("eligible: 1 food", 1, true), "diagnostics label usability counts explicitly")
+
+-- A rod in the bags is not enough to use fishing extras.
+bag, items = { 6529, 9003, 9004, 6256 }, {
+    [6529] = "Shiny Bauble", [9003] = "Spare Lure", [9004] = "Ordinary Elixir", [6256] = "Fishing Pole",
+}
+local mainHand, fishingTool = 12345, nil
+GetInventoryItemID = function(_, slot) return slot == 16 and mainHand or slot == 28 and fishingTool or nil end
+GetInventorySlotInfo = function(slot) assert(slot == "FishingToolSlot"); return 28 end
+C_Item.GetItemInfo = function(id)
+    return items[id], "item:" .. id, 1, 1, 5, id == 6256 and "Weapon" or "Consumable", "Other", 20, "", 1
+end
+C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2, id == 6256 and 20 or 7 end
+C_Item.IsUsableItem = function() return true end
+C_TooltipInfo.GetItemByID = function(id)
+    local effect = id == 9003 and "Use: Increases your fishing skill for 10 minutes."
+        or id == 9004 and "Use: Increases your strength for 10 minutes."
+    return effect and { lines = { { leftText = effect } } }
+end
+ns.TARGET = "Camelot"
+ns.Inventory:Refresh()
+eq(#ns.Inventory:OwnedChoices("other"), 3, "lures stay available in settings")
+eq(#ns.Inventory:Choices("other"), 1, "other consumables still offered without a rod")
+eq(ns.Inventory:Choices("other")[1].itemID, 9004, "ordinary buff is the only eligible choice")
+mainHand = 6256
+ns.Inventory:Refresh()
+eq(#ns.Inventory:Choices("other"), 3, "equipping a Forever rod offers known and tooltip-matched lures")
+mainHand = 12345
+ns.Inventory:RefreshUsability()
+eq(#ns.Inventory:Choices("other"), 1, "usability refresh cannot restore lures after unequipping")
+ns.TARGET = "Mainline"
+fishingTool = 6256
+ns.Inventory:Refresh()
+eq(#ns.Inventory:Choices("other"), 3, "Retail fishing equipment works with an ordinary weapon equipped")
+fishingTool = nil
+ns.Inventory:Refresh()
+eq(#ns.Inventory:Choices("other"), 1, "an empty Retail fishing tool slot hides lures")
