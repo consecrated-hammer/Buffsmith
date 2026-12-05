@@ -97,6 +97,9 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.17.2", date = "2026-12-06", items = {
+        { title = "Bait and switch, minus the switch", text = "Lures go straight on your fishing rod from a click or the Next buff key. On Forever, a lured rod isn't offered another until it wears off.", kind = "improved" },
+    } },
     { version = "1.17.1", date = "2026-11-29", items = {
         { title = "No rod, no bait", text = "Fishing lures and extras only show while you have a fishing rod equipped.", kind = "fix" },
     } },

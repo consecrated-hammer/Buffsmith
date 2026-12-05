@@ -7,7 +7,9 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- Lures go straight on your fishing rod, from a click or the Next buff key, with no extra click on the rod. On Forever, a rod that already has a lure isn't offered another until it wears off.
+## [1.17.2] - 2026-12-06
+
+- **Bait and switch, minus the switch.** Lures go straight on your fishing rod, from a click or the Next buff key, with no extra click on the rod. On Forever, a rod that already has a lure isn't offered another until it wears off.
 
 ## [1.17.1] - 2026-11-29
 

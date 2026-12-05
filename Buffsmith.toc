@@ -1,8 +1,8 @@
 ## Interface: 120105
 ## Title: Buffsmith
 ## Author: consecrated-hammer
-## Version: 1.17.1
-## X-ReleaseDate: 2026-11-29
+## Version: 1.17.2
+## X-ReleaseDate: 2026-12-06
 ## Notes: Out-of-combat self-buff and consumable bar.
 ## SavedVariables: BuffsmithDB
 ## LoadSavedVariablesFirst: 1
