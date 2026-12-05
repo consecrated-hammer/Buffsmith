@@ -117,4 +117,29 @@ do
     equal(ns.Inventory:CampingStatus({ itemID = 279979 }), nil, "Retail does not use Forever rules")
 end
 
+-- Lures go straight on the rod and wait for the old one to wear off.
+do
+    items[6529] = { "Shiny Bauble", "Other", "Use: When applied to your fishing pole, increases Fishing by 25 for 10 min." }
+    bag[#bag + 1] = 6529
+    ns.TARGET = "Camelot"
+    ns.IsCombatLocked = function() return false end
+    local mainHand, enchant, expires = 6256, false, 0
+    GetInventoryItemID = function(_, slot) return slot == 16 and mainHand or nil end
+    C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2, 20 end
+    GetWeaponEnchantInfo = function() return enchant, expires end
+    ns.Inventory:Refresh()
+    ns.Actions.nextReminderDelay = nil
+    local lure = nil
+    for _, entry in ipairs(ns.Actions:VisibleChoices("other")) do if entry.itemID == 6529 then lure = entry end end
+    equal(lure and lure.targetSlot, 16, "a bare rod is offered a lure that targets it")
+    enchant, expires = true, 30000
+    lure = nil
+    for _, entry in ipairs(ns.Actions:VisibleChoices("other")) do if entry.itemID == 6529 then lure = entry end end
+    equal(lure, nil, "a lure on the rod isn't offered again, even with 30 seconds left")
+    equal(ns.Actions.nextReminderDelay, 30, "it comes back when the lure wears off")
+    enchant = false
+    for _, entry in ipairs(ns.Actions:VisibleChoices("other")) do if entry.itemID == 6529 then lure = entry end end
+    equal(lure ~= nil, true, "and is offered once it has")
+end
+
 print("consumable tests passed")

@@ -80,6 +80,8 @@ local function button(parent, small)
             if entry.poison then
                 GameTooltip:AddLine(entry.targetSlot == 17 and "Left-click: coat your off-hand weapon."
                     or "Left-click: coat your main-hand weapon.", 0.7, 0.7, 0.7)
+            elseif entry.targetSlot and ns.Inventory:IsLure(entry.itemID) then
+                GameTooltip:AddLine("Left-click: put it on your fishing rod.", 0.7, 0.7, 0.7)
             else
                 GameTooltip:AddLine("Bag item — left-click to use on yourself.", 0.7, 0.7, 0.7)
             end

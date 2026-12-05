@@ -1053,6 +1053,11 @@ function Actions:VisibleChoices(category)
                 choice.poisonPrimary = poisonChosen and poisonChosen.itemID == choice.itemID or false
                 choice.poisonAutomatic = poisonSlot and ns.ClassBuffs:PoisonPreference(poisonSlot) == nil
             else choice.targetSlot = ns.Inventory:PoisonTargetSlot() end
+        elseif ns.Inventory:IsLure(item.itemID) then
+            -- Put the lure straight on the rod, from a click or the key.
+            choice = {}
+            for key, value in pairs(item) do choice[key] = value end
+            choice.targetSlot = ns.Inventory:FishingRodSlot()
         end
         if ns.db.excludedConsumables[choice.itemID] then
             choice.state = "excluded"
@@ -1070,8 +1075,15 @@ function Actions:VisibleChoices(category)
                 ns.Inventory:RefreshAfterCooldown(choice, cooldown)
             else
                 local camping = ns.Inventory.CampingStatus and ns.Inventory:CampingStatus(choice)
+                local lure = not camping and ns.Inventory:LureStatus(choice)
                 local mapping = not choice.poison and ns.Inventory:LearnedAura(choice)
-                if camping then
+                if lure then
+                    -- A lure already on the rod isn't offered again until it
+                    -- wears off, so nothing replaces it early.
+                    choice.state, choice.auraDuration, choice.auraRemaining = lure.state, lure.duration, lure.remaining
+                    self:ConsiderReminder(choice, lure, 0)
+                    if lure.state == "missing" and not self:IsSuppressed(choice) then choices[#choices + 1] = choice end
+                elseif camping then
                     choice.state, choice.auraDuration, choice.auraRemaining = camping.state, camping.duration, camping.remaining
                     -- Camp Benefits hides the chair until it is actually gone.
                     -- Boosted Rest is a tent lockout, never a chair signal.

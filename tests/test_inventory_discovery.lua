@@ -78,3 +78,25 @@ eq(#ns.Inventory:Choices("other"), 3, "Retail fishing equipment works with an or
 fishingTool = nil
 ns.Inventory:Refresh()
 eq(#ns.Inventory:Choices("other"), 1, "an empty Retail fishing tool slot hides lures")
+
+-- Lures go on the rod: its slot is the target, and on Forever the rod's
+-- temporary enchant says whether one is already on.
+eq(ns.Inventory:FishingRodSlot(), nil, "no rod, no target")
+fishingTool = 6256
+eq(ns.Inventory:FishingRodSlot(), 28, "Retail lures target the fishing tool slot")
+eq(ns.Inventory:LureStatus({ itemID = 6529 }), nil, "Retail can't read a lure on the tool, so it stays untracked")
+fishingTool = nil
+ns.TARGET = "Camelot"
+mainHand = 6256
+eq(ns.Inventory:FishingRodSlot(), 16, "Forever lures target the main hand rod")
+local enchant, expires = false, 0
+GetWeaponEnchantInfo = function() return enchant, expires end
+eq(ns.Inventory:LureStatus({ itemID = 6529 }).state, "missing", "a bare rod needs a lure")
+enchant, expires = true, 420000
+local status = ns.Inventory:LureStatus({ itemID = 6529 })
+eq(status.state, "active", "a lured rod is covered")
+eq(status.remaining, 420, "with the lure's time left")
+eq(ns.Inventory:LureStatus({ itemID = 9003 }), nil, "only known lures read the rod enchant")
+assert(ns.Inventory:ReminderFor({ itemID = 6529 }):find("no lure", 1, true), "settings explain the lure reminder")
+GetWeaponEnchantInfo = nil
+mainHand = 12345

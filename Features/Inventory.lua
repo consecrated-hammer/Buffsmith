@@ -340,21 +340,43 @@ end
 
 Inventory.ItemInfo = itemInfo
 
-local function fishingRodEquipped()
-    if not GetInventoryItemID then return false end
+-- The slot holding the equipped fishing rod, or nil without one.
+local function fishingRodSlot()
+    if not GetInventoryItemID then return nil end
     -- Retail equips its rod in FishingToolSlot without replacing the weapon.
     if ns.TARGET == "Mainline" and GetInventorySlotInfo then
         local ok, slot = pcall(GetInventorySlotInfo, "FishingToolSlot")
-        if ok and type(slot) == "number" and ns.Plain(GetInventoryItemID("player", slot)) then return true end
+        if ok and type(slot) == "number" and ns.Plain(GetInventoryItemID("player", slot)) then return slot end
     end
     local id = ns.Plain(GetInventoryItemID("player", 16))
     local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
-    if not id or not instant then return false end
+    if not id or not instant then return nil end
     local ok, _, _, _, _, _, class, subclass = pcall(instant, id)
     local weapon = Enum and Enum.ItemClass and Enum.ItemClass.Weapon or 2
     local pole = Enum and Enum.ItemWeaponSubclass and Enum.ItemWeaponSubclass.Fishingpole or 20
-    return ok and ns.Plain(class) == weapon and ns.Plain(subclass) == pole
+    if ok and ns.Plain(class) == weapon and ns.Plain(subclass) == pole then return 16 end
+    return nil
 end
+
+local function fishingRodEquipped() return fishingRodSlot() ~= nil end
+
+function Inventory:FishingRodSlot() return fishingRodSlot() end
+
+-- Lures are a temporary enchant on the rod, not an aura.  A rod in the main
+-- hand reports it through GetWeaponEnchantInfo; Retail's tool slot doesn't,
+-- so there a lure stays untracked.
+local LURE_SECONDS = 600
+function Inventory:LureStatus(item)
+    if not FISHING_LURES[item.itemID] then return nil end
+    if fishingRodSlot() ~= 16 or type(GetWeaponEnchantInfo) ~= "function" then return nil end
+    local ok, mainHand, expires = pcall(GetWeaponEnchantInfo)
+    if not ok or ns.IsSecret(mainHand) then return nil end
+    if not ns.Plain(mainHand) then return { state = "missing" } end
+    local remaining = (tonumber(ns.Plain(expires)) or 0) / 1000
+    return { state = "active", duration = LURE_SECONDS, remaining = remaining > 0 and remaining or nil }
+end
+
+function Inventory:IsLure(itemID) return FISHING_LURES[itemID] == true end
 
 -- What an item does, for the bar tooltip. Food reads as its Well Fed buff
 -- ("Well fed: 25 Stamina for 1 hour."); anything else is its "Use:" line.
@@ -695,6 +717,9 @@ function Inventory:ReminderFor(item)
     local camp = campRule(item.itemID)
     if camp then return prefix .. "Reminds when " .. camp.label .. " is missing." end
     if item.poison then return prefix .. "Reminds while an equipped weapon has no coating." end
+    if FISHING_LURES[item.itemID] and ns.TARGET ~= "Mainline" then
+        return prefix .. "Reminds while your fishing rod has no lure."
+    end
     local aura = self:LearnedAura(item)
     if aura and tonumber(aura.duration) and aura.duration > 0 then
         local seconds = math.floor(aura.duration * ns.Actions:Percent(item) / 100 + 0.5)
