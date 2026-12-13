@@ -28,6 +28,7 @@ ns.defaults = {
     remindGalloping = false,
     palettePoint = { "CENTER", "CENTER", 0, -120 },
     iconSize = 40,
+    masquePalette = false,
     orientation = "VERTICAL",
     flyoutVerticalDirection = "AUTO",
     flyoutHorizontalDirection = "AUTO",

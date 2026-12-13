@@ -106,8 +106,15 @@ function Preview:Create()
 end
 
 function Preview:Acquire(index)
-    self.icons[index] = self.icons[index] or self.frame:CreateTexture(nil, "ARTWORK")
-    return self.icons[index]
+    local frame = self.icons[index]
+    if not frame then
+        frame = CreateFrame("Frame", nil, self.frame)
+        frame:EnableMouse(false)
+        frame.icon = frame:CreateTexture(nil, "ARTWORK")
+        frame.icon:SetAllPoints()
+        self.icons[index] = frame
+    end
+    return frame
 end
 
 function Preview:ApplyPosition()
@@ -143,6 +150,7 @@ function Preview:Refresh()
     local bar = ns.Palette and ns.Palette.frame
     local bare = not self.settingsMode and bar and bar:IsShown()
     if bare then
+        for _, icon in ipairs(self.icons) do ns.HC.Masque.Clear(icon) end
         self.frame:SetSize(math.max(bar:GetWidth(), 8), math.max(bar:GetHeight(), 8))
         self.label:SetText("PREVIEW — live bar shown")
         return
@@ -163,7 +171,8 @@ function Preview:Refresh()
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", placement.x, placement.y)
         icon:SetSize(placement.size, placement.size)
-        icon:SetTexture(mainIcons[position])
+        ns.Palette:Style(icon, placement.size)
+        icon.icon:SetTexture(mainIcons[position])
         icon:SetAlpha(1)
         icon:Show()
     end
@@ -173,10 +182,12 @@ function Preview:Refresh()
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", placement.x, placement.y)
         icon:SetSize(placement.size, placement.size)
-        icon:SetTexture(subIcons[position])
+        ns.Palette:Style(icon, placement.size)
+        icon.icon:SetTexture(subIcons[position])
         icon:SetAlpha(0.55)
         icon:Show()
     end
+    for unused = index + 1, #self.icons do ns.HC.Masque.Clear(self.icons[unused]) end
     self.frame:SetSize(layout.width, layout.height)
     if self.settingsMode then self.dock:Refresh() end
 end
@@ -207,6 +218,7 @@ function Preview:Hide()
     if not self.frame then return end
     self:CancelDrag()
     self.frame:Hide()
+    for _, icon in ipairs(self.icons) do ns.HC.Masque.Clear(icon) end
     self.settingsMode = false
 end
 

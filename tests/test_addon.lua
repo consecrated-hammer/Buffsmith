@@ -223,6 +223,33 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     ns.Palette.frame:Show()
     ns.Preview:Refresh()
     equal(ns.Preview.icons[1]:IsShown(), true, toc .. ": settings draws samples while the live bar is visible")
+    do
+        local group = { AddButton = function() end, RemoveButton = function() end, ReSkin = function() end }
+        local savedLibrary = HC.Masque.Library
+        HC.Masque.Library = function()
+            return { Group = function(_, addon, label, id)
+                equal(addon, "Buffsmith", "the Masque group belongs to Buffsmith")
+                equal(label, "Ready bar", "Buffsmith's ready bar group name")
+                equal(id, "ready-bar", "the preview and live bar use a stable group")
+                return group
+            end }
+        end
+        ns.db.masquePalette = true
+        ns.Preview:Refresh()
+        equal(ns.Preview.icons[1].hcMasque.group, group, "the preview uses the ready bar skin")
+        local action = ns.Palette:Acquire(99, true)
+        local builtIn = action.icon
+        action:SetAttribute("type1", "item")
+        ns.Palette:Style(action, 30, true)
+        equal(action.hcMasque.group, group, "flyout choices also use the ready bar skin")
+        equal(action:GetAttribute("type1"), "item", "the secure action is unchanged")
+        ns.Palette:Style(action, 30, true, true)
+        equal(action.icon, builtIn, "dual-resource reminders preserve their native layered art")
+        ns.db.masquePalette = false
+        ns.Preview:Refresh()
+        equal(ns.Preview.icons[1].hcMasque.group, nil, "turning Masque off restores preview art")
+        HC.Masque.Library = savedLibrary
+    end
     local dock = ns.Preview.dock
     local beginDrag, endDrag = dock.BeginDrag, dock.EndDrag
     local starts, stops = 0, 0

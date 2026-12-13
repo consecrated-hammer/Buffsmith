@@ -2,6 +2,14 @@ local addonName, ns = ...
 
 ns.Palette = { buttons = {}, lastLayout = "not built" }
 local Palette = ns.Palette
+local Masque = ns.HammerCore.Masque
+
+function Palette:Style(buttonFrame, size, secure, recovery)
+    if ns.db.masquePalette and not recovery and Masque.Apply(buttonFrame, "ready-bar", "Ready bar", size, secure) then
+        return
+    end
+    Masque.Clear(buttonFrame, secure)
+end
 
 local function recipientName(entry)
     local unit = entry.unit or "player"
@@ -257,8 +265,9 @@ end
 local function show(buttonFrame, entry, x, y, size, visible)
     buttonFrame:ClearAllPoints(); buttonFrame:SetPoint("TOPLEFT", x, y)
     buttonFrame:SetSize(size, size)
+    Palette:Style(buttonFrame, size, true, entry.secretRecovery)
     buttonFrame.icon:SetTexture(entry.icon)
-    buttonFrame:SetHighlightTexture((entry.displayOnly or entry.secretRecovery) and "" or "Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    Masque.SetHighlight(buttonFrame, not (entry.displayOnly or entry.secretRecovery))
     buttonFrame.count:SetText(entry.count and tostring(entry.count) or "")
     applyVisualState(buttonFrame, entry)
     ns.Actions:Configure(buttonFrame, entry)
@@ -549,6 +558,9 @@ end
 function Palette:Refresh()
     if not self.frame then return end
     if ns.IsCombatLocked() then self.lastLayout = "hidden: combat"; return end
+    if not ns.db.masquePalette then
+        for _, frame in pairs(self.buttons) do Masque.Clear(frame, true) end
+    end
     if ns.db.visibilityMode == "NEVER" then
         self:RecordRecovery(ns.Actions:Entries())
         ns.Actions:UpdateTargetRangeChecks({})

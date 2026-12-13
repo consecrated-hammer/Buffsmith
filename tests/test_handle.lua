@@ -39,6 +39,7 @@ ns.Layout = { FlyoutSide = function(vertical, x, y, width, height)
     if vertical then return x > width / 2 and "LEFT" or "RIGHT" end
     return y < height / 2 and "UP" or "DOWN"
 end }
+wow.LoadHammerCore("Libs/HammerCore", "Buffsmith", ns)
 assert(loadfile("UI/Palette.lua"))("Buffsmith", ns)
 UIParent:SetSize(1000, 1000)
 parent.GetCenter = function(self) return 450 + self:GetWidth() / 2, 600 - self:GetHeight() / 2 end

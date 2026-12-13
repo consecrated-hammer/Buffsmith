@@ -4,6 +4,9 @@
 
 package-as: Buffsmith
 
+optional-dependencies:
+  - masque
+
 # No embedded libraries, so there is no no-lib variant worth building.
 enable-nolib-creation: no
 

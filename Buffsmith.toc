@@ -5,6 +5,7 @@
 ## X-ReleaseDate: 2026-12-06
 ## Notes: Out-of-combat self-buff and consumable bar.
 ## SavedVariables: BuffsmithDB
+## OptionalDeps: Masque
 ## LoadSavedVariablesFirst: 1
 ## IconTexture: Interface\AddOns\Buffsmith\Textures\BuffsmithLogo
 ## X-License: GPL-3.0
