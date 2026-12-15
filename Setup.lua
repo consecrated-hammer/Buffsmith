@@ -97,6 +97,9 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.18.0", date = "2026-12-15", items = {
+        { title = "Your bar, your outfit", text = "Buffsmith now supports Masque. With Masque enabled, turn on Use Masque skins, then pick a skin in /msq. The ready bar, its flyouts and the preview all match.", kind = "new", page = "Appearance" },
+    } },
     { version = "1.17.2", date = "2026-12-06", items = {
         { title = "Bait and switch, minus the switch", text = "Lures go straight on your fishing rod from a click or the Next buff key. On Forever, a lured rod isn't offered another until it wears off.", kind = "improved" },
     } },

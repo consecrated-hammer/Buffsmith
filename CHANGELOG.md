@@ -7,6 +7,10 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-15
+
+- **Your bar, your outfit.** Buffsmith now supports Masque. With Masque enabled, turn on **Appearance > Use Masque skins**, then pick a skin in `/msq`. The ready bar, its flyouts and the preview all match.
+
 ## [1.17.2] - 2026-12-06
 
 - **Bait and switch, minus the switch.** Lures go straight on your fishing rod, from a click or the Next buff key, with no extra click on the rod. On Forever, a rod that already has a lure isn't offered another until it wears off.
