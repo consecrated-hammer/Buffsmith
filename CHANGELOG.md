@@ -7,6 +7,10 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-23
+
+- **Freshly stamped.** Buffsmith is ready for Retail 12.1.7, so WoW stops calling it out of date. If only food buffs lasted this long.
+
 ## [1.18.0] - 2026-12-15
 
 - **Your bar, your outfit.** Buffsmith now supports Masque. With Masque enabled, turn on **Appearance > Use Masque skins**, then pick a skin in `/msq`. The ready bar, its flyouts and the preview all match.

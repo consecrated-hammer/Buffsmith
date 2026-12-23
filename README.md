@@ -233,7 +233,7 @@ GPL v3, see [LICENSE.txt](https://github.com/consecrated-hammer/Buffsmith/blob/m
 
 ## Development
 
-Two TOCs ship in one addon folder: `Buffsmith.toc` for Retail (`120105`) and
+Two TOCs ship in one addon folder: `Buffsmith.toc` for Retail (`120107`) and
 `Buffsmith_Camelot.toc` for WoW Forever (`16001`).
 
 WoW runs Lua 5.1, so that is what the checks use:
