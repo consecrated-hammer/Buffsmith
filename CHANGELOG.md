@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-26
+
 - **Mana from heaven, or at least from a cat.** Druids get an Innervate icon for each party member who uses mana, or each healer on Retail. It lights up when they run low, even mid-fight. Click it and it drops cat or bear form for you, or give your first choice a key. On Forever it checks nearby talents, so healers and casters come before melee. Choose who comes first and how low is low under **Buffs > Innervate**. Got CheckMark? You can pick who's first in its party window too. It starts on for Forever and off for Retail.
 - **Meet the family.** A new **More addons** page, at the bottom of settings, shows everything else from the same forge. Point at a card to flip it over, click it for the CurseForge link.
 - **Harder homework.** The lore quiz now has 2,320 questions, with new categories for holidays, mounts, pets, professions, dragons and more.

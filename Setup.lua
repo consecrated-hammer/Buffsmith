@@ -97,7 +97,7 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
-    { version = "1.19.0", date = "2026-12-25", items = {
+    { version = "1.19.0", date = "2026-12-26", items = {
         { title = "Mana from heaven, or at least from a cat", text = "Druids: each party member who uses mana gets an Innervate icon that lights up when they run low, even mid-fight. Click it and it drops cat or bear form for you.", client = "forever", kind = "new", page = "Buffs", tab = "Innervate" },
         { title = "Mana from heaven, or at least from a cat", text = "Druids: turn on Offer Innervate and each healer in your party gets an icon that lights up when they run low on mana, even mid-fight.", client = "retail", kind = "new", page = "Buffs", tab = "Innervate" },
         { title = "Meet the family", text = "Everything else from the same forge, on one page. Point at a card to flip it over, click it for the CurseForge link.", kind = "new", page = "More addons" },
