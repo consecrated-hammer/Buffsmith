@@ -7,6 +7,10 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Snacks without borders.** Buffsmith now recognises food, flasks, scrolls, oils, poisons and fishing gear in every language, not just English. Guten Appetit.
+- **Everything in its place.** On Retail, phials now sit with flasks. Longer elixirs such as Mageblood show under Other buffs, while drums and short combat potions stay off the bar.
+- **Pick your poison.** On Forever, Numbing and Atrophic Poison are recognised.
+
 ## [1.18.2] - 2026-12-25
 
 - **Prayers answered.** On Forever, Prayer of Fortitude, Gift of the Wild, Arcane Brilliance, Prayer of Shadow Protection and the Greater Blessings now count as the buffs they are. No more nagging a priest who just did the whole group.

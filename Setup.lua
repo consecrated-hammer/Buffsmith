@@ -97,6 +97,11 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.18.3", date = "2026-12-25", items = {
+        { title = "Snacks without borders", text = "Food, flasks, scrolls, oils, poisons and fishing gear are now recognised in every language, not just English. Guten Appetit.", kind = "fix", page = "Consumables" },
+        { title = "Everything in its place", text = "Phials now sit with flasks. Longer elixirs show under Other buffs, while drums and short combat potions stay off the bar.", client = "retail", kind = "fix", page = "Consumables" },
+        { title = "Pick your poison", text = "Numbing and Atrophic Poison are recognised, and longer elixirs show under Other buffs.", client = "forever", kind = "fix", page = "Consumables" },
+    } },
     { version = "1.18.2", date = "2026-12-25", items = {
         { title = "Prayers answered", text = "Prayer of Fortitude, Gift of the Wild and other group buffs now count as the buffs they are. No more nagging a priest who just did the whole group.", client = "forever", kind = "fix" },
         { title = "Demon Skin grew up", text = "Warlocks are offered Demon Armor once they learn it, and Fel Armor and Commanding Shout work in every language.", client = "forever", kind = "fix" },

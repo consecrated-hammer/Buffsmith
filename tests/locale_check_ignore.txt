@@ -1,0 +1,18 @@
+# Settled findings for HammerCore's tools/locale_check.py: File.lua "text"  reason
+Core/Config.lua "^character:Player%-"  our own saved-settings key
+Features/Actions.lua "Leyline"  debug output only
+Features/Inventory.lua "well fed"  last resort for items the generated list doesn't have
+Features/Inventory.lua "flask"  last resort for items the generated list doesn't have
+Features/Inventory.lua "^use:"  last resort for items the generated list doesn't have
+Features/Inventory.lua "increase"  last resort for items the generated list doesn't have
+Features/Inventory.lua "%d+%s*min"  last resort for items the generated list doesn't have
+Features/Inventory.lua "%d+%s*hour"  last resort for items the generated list doesn't have
+Features/Inventory.lua "Consumable"  last resort for items the generated list doesn't have
+Features/Inventory.lua "^(.+) poison[%s%dixv]*$"  last resort for items the generated list doesn't have
+Features/Inventory.lua "^Scroll"  last resort for items the generated list doesn't have
+Features/Inventory.lua "^Flask"  last resort for items the generated list doesn't have
+Features/Inventory.lua "oil"  last resort for items the generated list doesn't have
+Features/Inventory.lua "whetstone"  last resort for items the generated list doesn't have
+Features/Inventory.lua "weightstone"  last resort for items the generated list doesn't have
+Features/Inventory.lua "sharpening stone"  last resort for items the generated list doesn't have
+Features/Inventory.lua "[Ww]ell [Ff]ed and gain (.-)%.?$"  only shortens an English tooltip; others show in full

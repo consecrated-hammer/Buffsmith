@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Buffsmith (WoW Forever)
 ## Author: consecrated-hammer
-## Version: 1.18.2
+## Version: 1.18.3
 ## X-ReleaseDate: 2026-12-25
 ## Notes: Out-of-combat self-buff and consumable bar for WoW Forever.
 ## AllowLoadGameType: camelot
@@ -23,6 +23,8 @@ Data\SelfBuffs.lua
 Data\PartyBuffs.lua
 Data\RetailBuffs.lua
 Data\Consumables.lua
+Data\ConsumableItems_Retail.lua
+Data\ConsumableItems_Forever.lua
 Features\Inventory.lua
 Features\Actions.lua
 Features\DruidTalents.lua

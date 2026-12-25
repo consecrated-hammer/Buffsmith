@@ -69,9 +69,23 @@ local function mealAura(aura)
     return ns.Actions and ns.Actions.IsMealAura and ns.Actions:IsMealAura(aura)
 end
 
+-- "Well Fed" in English or the client's own language, anywhere in the text.
+local WELL_FED = 19705
+local function saysWellFed(text)
+    if type(text) ~= "string" then return false end
+    text = string.lower(text)
+    if string.find(text, "well fed", 1, true) then return true end
+    local localized = spellName(WELL_FED)
+    return localized ~= nil and string.find(text, localized, 1, true) ~= nil
+end
+
 local function foodAura(aura)
-    return not campingAura(aura.spellID) and not mealAura(aura) and (aura.icon == 136000
-        or (type(aura.name) == "string" and string.find(string.lower(aura.name), "well fed", 1, true)))
+    return not campingAura(aura.spellID) and not mealAura(aura) and (aura.icon == 136000 or saysWellFed(aura.name))
+end
+
+local function flaskAura(aura)
+    return (ns.FLASK_AURAS and ns.FLASK_AURAS[aura.spellID]) == true
+        or (type(aura.name) == "string" and string.find(string.lower(aura.name), "flask", 1, true) ~= nil)
 end
 
 function Inventory:LearnedAura(item)
@@ -146,10 +160,7 @@ local function foodProvidesBuff(itemID)
     local ok, tooltip = pcall(C_TooltipInfo.GetItemByID, itemID)
     if not ok or type(tooltip) ~= "table" or type(tooltip.lines) ~= "table" then return false end
     for _, line in ipairs(tooltip.lines) do
-        local text = line.leftText or line.rightText
-        if type(text) == "string" and string.find(string.lower(text), "well fed", 1, true) then
-            return true
-        end
+        if saysWellFed(line.leftText or line.rightText) then return true end
     end
     return false
 end
@@ -173,10 +184,32 @@ local function itemGivesTimedBuff(itemID)
     return false
 end
 
-local POTION = ITEM_SUBCLASS_CONSUMABLE_POTION or "Potion"
+-- Item class and subclass IDs are the same in every language. The names only
+-- matter on a client that can't report the IDs.
+local CONSUMABLE_CLASS = 0
+local SUBCLASS = { [1] = "potion", [2] = "elixir", [3] = "flask", [4] = "scroll", [5] = "food" }
+local SUBCLASS_NAMES = {
+    ["Potion"] = "potion", ["Potions"] = "potion", ["Elixir"] = "elixir", ["Elixirs"] = "elixir",
+    ["Flask"] = "flask", ["Flasks"] = "flask", ["Flasks & Phials"] = "flask",
+    ["Scroll"] = "scroll", ["Scrolls"] = "scroll", ["Food & Drink"] = "food", ["Poison"] = "poison",
+}
 
-local function isPoison(itemSubType, itemName)
-    if itemSubType == (ITEM_SUBCLASS_CONSUMABLE_POISON or "Poison") then return true end
+-- Whether the item is a consumable, and what kind when that's known.
+local function consumableKind(itemID, itemType, itemSubType)
+    local getter = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    if type(getter) == "function" then
+        local ok, _, _, _, _, _, class, subclass = pcall(getter, itemID)
+        if ok and ns.Plain(class) == CONSUMABLE_CLASS then
+            return true, SUBCLASS[ns.Plain(subclass)] or SUBCLASS_NAMES[itemSubType]
+        end
+    end
+    return itemType == "Consumable", SUBCLASS_NAMES[itemSubType]
+end
+
+local function isPoison(itemID, itemSubType, itemName)
+    if ns.POISON_ITEMS and ns.POISON_ITEMS[itemID] then return true end
+    if ns.CONSUMABLE_ITEMS[itemID] ~= nil then return false end
+    if SUBCLASS_NAMES[itemSubType] == "poison" then return true end
     if type(itemName) ~= "string" then return false end
     -- Fallback for clients reporting poisons as Other. Do not match elixirs,
     -- food or antidotes merely because their description mentions poison.
@@ -186,26 +219,26 @@ local function isPoison(itemSubType, itemName)
         or family == "occult" or family == "sebacious"
 end
 
+-- The generated list decides first, in any language. Newer items go by their
+-- class IDs, then by English names and tooltips.
 local function classify(itemType, itemSubType, itemName, itemID)
-    if itemType ~= ITEM_CLASS_CONSUMABLE and itemType ~= "Consumable" then return nil end
+    local consumable, kind = consumableKind(itemID, itemType, itemSubType)
+    if not consumable then return nil end
     if campRule(itemID) or FISHING_LURES[itemID] then return "other" end
-    if itemSubType ~= POTION and isPoison(itemSubType, itemName) then return "weapon" end
-    local food = ns.CONSUMABLE_CATEGORIES.food.subtypes[itemSubType] or itemSubType == "Food & Drink"
-    if food then
+    local known = ns.CONSUMABLE_ITEMS[itemID]
+    if known ~= nil then return known or nil end
+    if kind ~= "potion" and isPoison(itemID, itemSubType, itemName) then return "weapon" end
+    if kind == "food" then
         if foodProvidesBuff(itemID) then return "food" end
         return itemGivesTimedBuff(itemID) and "other" or nil
     end
 
-    local scroll = ns.CONSUMABLE_CATEGORIES.scroll.subtypes[itemSubType] or itemSubType == "Scroll"
-    if scroll then return "scroll" end
-    if type(itemName) == "string" and string.match(itemName, "^Scroll") then return "scroll" end
-
-    local flask = ns.CONSUMABLE_CATEGORIES.flask.subtypes[itemSubType] or itemSubType == "Flask"
-    if flask or (type(itemName) == "string" and string.match(itemName, "^Flask")) then return "flask" end
-
-    -- Item Enhancement also contains armour kits. A weapon-specific name is
-    -- required before presenting it as an oil/stone action.
+    if kind == "scroll" or kind == "flask" then return kind end
     if type(itemName) == "string" then
+        if string.match(itemName, "^Scroll") then return "scroll" end
+        if string.match(itemName, "^Flask") then return "flask" end
+        -- Item Enhancement also contains armour kits. A weapon-specific name is
+        -- required before presenting it as an oil/stone action.
         local name = string.lower(itemName)
         if string.find(name, "oil", 1, true) or string.find(name, "whetstone", 1, true)
             or string.find(name, "weightstone", 1, true) or string.find(name, "sharpening stone", 1, true) then
@@ -213,9 +246,9 @@ local function classify(itemType, itemSubType, itemName, itemID)
         end
     end
 
-    if ns.CONSUMABLE_CATEGORIES.other.subtypes[itemSubType] or itemSubType == "Elixir" then return "other" end
+    if kind == "elixir" then return "other" end
     -- Potions are for combat; anything else with a timed buff counts.
-    if itemSubType ~= POTION and itemGivesTimedBuff(itemID) then return "other" end
+    if kind ~= "potion" and itemGivesTimedBuff(itemID) then return "other" end
     return nil
 end
 
@@ -230,7 +263,7 @@ end
 -- Poison items coat one weapon at a time without replacing existing coatings.
 function Inventory:IsPoisonItem(itemID)
     local name, _, _, subtype = self.ItemInfo(itemID)
-    return name and isPoison(subtype, name) or false
+    return name and isPoison(itemID, subtype, name) or false
 end
 
 function Inventory:PoisonTargetSlot()
@@ -409,7 +442,7 @@ function Inventory:ItemEffect(itemID)
 end
 
 local function fishingExtra(inventory, itemID, category, skill)
-    if FISHING_LURES[itemID] then return true end
+    if FISHING_LURES[itemID] or (ns.FISHING_ITEMS and ns.FISHING_ITEMS[itemID]) then return true end
     if category ~= "other" and category ~= "weapon" then return false end
     local effect = inventory:ItemEffect(itemID)
     return effect ~= nil and effect:lower():find(skill, 1, true) ~= nil
@@ -448,7 +481,7 @@ function Inventory:Refresh()
                             record = { kind = "item", itemID = itemID, name = name,
                                 itemLink = link or ("item:" .. itemID), icon = icon or 134400,
                                 category = category, count = 0, usable = usable, usabilityKnown = known,
-                                fishing = fishing, poison = category == "weapon" and isPoison(itemSubType, name) or nil }
+                                fishing = fishing, poison = category == "weapon" and isPoison(itemID, itemSubType, name) or nil }
                             found[category][itemID] = record
                         end
                         record.count = record.count + bagItemCount(bag, slot)
@@ -671,8 +704,7 @@ function Inventory:CategoryStatus(category, poisonSlot, poisonChecked)
         if category == "food" and foodAura(aura) then
             return { state = "active", duration = aura.duration, remaining = aura.remaining }
         end
-        if category == "flask" and type(aura.name) == "string"
-            and string.find(string.lower(aura.name), "flask", 1, true) then
+        if category == "flask" and flaskAura(aura) then
             return { state = "active", duration = aura.duration, remaining = aura.remaining }
         end
     end

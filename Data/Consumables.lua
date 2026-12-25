@@ -20,33 +20,27 @@ ns.CAMPING_ITEMS = {
     [279978] = { spellID = 1229451, filter = "HARMFUL", label = "Boosted Rest" }, -- Camp Tent
 }
 
--- Consumable classification uses client-provided localized item type strings.
+-- Item ID -> category, or false for items kept off the bar. Filled in by
+-- ConsumableItems_Retail.lua or ConsumableItems_Forever.lua.
+ns.CONSUMABLE_ITEMS = {}
+
 ns.CONSUMABLE_CATEGORIES = {
     food = {
         label = "Food", icon = 134062,
-        subtypes = { [ITEM_SUBCLASS_CONSUMABLE_FOOD_AND_DRINK or "Food & Drink"] = true },
     },
     scroll = {
         label = "Scroll", icon = 134943,
-        subtypes = { [ITEM_SUBCLASS_CONSUMABLE_SCROLL or "Scroll"] = true },
     },
     flask = {
         label = "Flask", icon = 236884,
-        subtypes = { [ITEM_SUBCLASS_CONSUMABLE_FLASK or "Flask"] = true },
     },
     -- Elixirs, and drinks or other consumables whose "Use:" line gives a
     -- timed stat buff that isn't Well Fed (Keg of Thunderbrew, for one).
     other = {
         label = "Other buffs", icon = 134821,
-        subtypes = { [ITEM_SUBCLASS_CONSUMABLE_ELIXIR or "Elixir"] = true },
     },
     weapon = {
         label = "Weapon enhancement", icon = 134712,
-        subtypes = {
-            [ITEM_SUBCLASS_CONSUMABLE_ITEM_ENHANCEMENT or "Item Enhancement"] = true,
-            ["Weapon Enhancement"] = true,
-            ["Weapon Enchantment"] = true,
-        },
     },
 }
 
