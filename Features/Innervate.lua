@@ -523,7 +523,7 @@ function Innervate:BuildOptions(panel, y)
     _, y = UI.Check(panel, "Watch everyone", (forever and "One icon for each party member who uses mana." or "One icon for each healer in your party.")
         .. " Turn this off to watch your first choice only.", y,
         get("innervateEveryone"), set("innervateEveryone"))
-    _, y = UI.DynamicDropdown(panel, "First choice", "Gets the first icon and the Innervate key. "
+    _, y = UI.DynamicDropdown(panel, "First choice", "Who your Innervate key casts on. Their icon comes first too. "
         .. (forever and "Automatic puts healers first, then casters, then everyone else with mana. It" or "Automatic puts assigned healers first. It")
         .. " takes over when the player you pick isn't in your party.", y,
         function() return self:TargetChoices() end, get("innervateTarget"), set("innervateTarget"))
