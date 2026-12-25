@@ -7,6 +7,9 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Soft launch.** Buffsmith's icons come in six new styles: Soft, Thin, Pixel, Dark, Class colour and Bold. Soft has rounded corners and a gentle shadow, and is very hard to be cross at. Find **Icon style** under **Appearance**. It covers the bar, its flyouts and Innervate.
+- The Masque checkbox is now a choice in **Icon style**. If you had it on, it still is.
+
 ## [1.19.0] - 2026-12-26
 
 - **Mana from heaven, or at least from a cat.** Druids get an Innervate icon for each party member who uses mana, or each healer on Retail. It lights up when they run low, even mid-fight. Click it and it drops cat or bear form for you, or give your first choice a key. On Forever it checks nearby talents, so healers and casters come before melee. Choose who comes first and how low is low under **Buffs > Innervate**. Got CheckMark? You can pick who's first in its party window too. It starts on for Forever and off for Retail.

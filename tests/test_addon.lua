@@ -234,7 +234,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
                 return group
             end }
         end
-        ns.db.masquePalette = true
+        ns.db.iconStyle = "MASQUE"
         ns.Preview:Refresh()
         equal(ns.Preview.icons[1].hcMasque.group, group, "the preview uses the ready bar skin")
         local action = ns.Palette:Acquire(99, true)
@@ -245,10 +245,39 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
         equal(action:GetAttribute("type1"), "item", "the secure action is unchanged")
         ns.Palette:Style(action, 30, true, true)
         equal(action.icon, builtIn, "dual-resource reminders preserve their native layered art")
-        ns.db.masquePalette = false
+        ns.db.iconStyle = "DEFAULT"
         ns.Preview:Refresh()
         equal(ns.Preview.icons[1].hcMasque.group, nil, "turning Masque off restores preview art")
         HC.Masque.Library = savedLibrary
+
+        local function parts(button, twin)
+            local found = {}
+            HC.IconStyle.EachPart(button, twin, function(part)
+                if part:IsShown() then found[#found + 1] = part end
+            end)
+            return found
+        end
+        ns.db.iconStyle = "SOFT"
+        ns.Preview:Refresh()
+        equal(ns.Preview.icons[1].hcOutline, "SOFT", "the preview shows the icon style")
+        ns.Palette:Style(action, 30, true)
+        equal(#parts(action) > 0, true, "live icons take the style")
+        equal(#parts(action, true), 0, "a single icon has one border")
+        ns.Palette:Style(action, 30, true, true)
+        equal(#parts(action, true) > 0, true, "health and mana icons each have a border to fade with")
+        equal(action:GetAttribute("type1"), "item", "styling leaves the secure action alone")
+        for _, part in ipairs(parts(action)) do part:SetAlpha(0) end
+        ns.Palette:Style(action, 30, true)
+        action.buffsmithEntry = nil
+        ns.Palette:ApplySecretAlpha(action)
+        for _, part in ipairs(parts(action)) do equal(part:GetAlpha(), 1, "a reused slot gets its border back") end
+        ns.db.iconStyle = "BLIZZARD"
+        ns.Palette:Style(action, 30, true, true)
+        equal(action.hcOutline, "DEFAULT", "a faded reminder never frames an empty slot")
+        ns.db.iconStyle = "DEFAULT"
+        ns.Palette:Style(action, 30, true)
+        equal(#parts(action), 0, "Plain is the bare icon")
+        ns.Preview:Refresh()
     end
     local dock = ns.Preview.dock
     local beginDrag, endDrag = dock.BeginDrag, dock.EndDrag

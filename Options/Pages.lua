@@ -411,10 +411,15 @@ HC.Settings:NewPage({ name = "Appearance", description = "Size, direction and th
     _, y = UI.Slider(panel, "Flyout choices", "How many other choices a category's flyout shows.", y, 1, 3, 1,
         function() return ns.db.maxAlternatives end,
         function(value) ns.Set("maxAlternatives", value) end)
-    local masqueRow
-    masqueRow, y = UI.Check(panel, "Use Masque skins", "Skin the ready bar, its flyouts and preview. Enable Masque and choose the skin in /msq.", y,
-        function() return ns.db.masquePalette end, function(value) ns.Set("masquePalette", value) end)
-    UI.OnRefresh(panel, function() UI.SetEnabled(masqueRow.hcCheckbox, HC.Masque.Library() ~= nil) end)
+    _, y = UI.Dropdown(panel, "Icon style",
+        "The shape and border of Buffsmith's icons, Innervate included. With Masque enabled, choose Masque here and pick a skin in /msq for the bar.", y,
+        function() return (HC.Masque.OutlineChoices("Plain", true)) end,
+        function() return select(2, HC.Masque.OutlineChoices("Plain", true)) end,
+        function() return ns.db.iconStyle end,
+        function(value)
+            ns.Set("iconStyle", value)
+            if ns.Innervate then ns.Innervate:Refresh() end
+        end)
     _, y = UI.Check(panel, "Show drag handle",
         "Drag the grip above the bar to move it. Right-click it for the menu.", y,
         function() return ns.db.showHandle end,
@@ -436,7 +441,8 @@ HC.Settings:NewPage({ name = "Appearance", description = "Size, direction and th
     _, y = UI.ActionButton(panel, y, "Re-centre bar", function() HC.Commands:Dispatch("reset position") end,
         "Put the bar back in its starting place.")
     _, y = UI.PageReset(panel, y, function()
-        resetKeys({ "orientation", "flyoutVerticalDirection", "flyoutHorizontalDirection", "iconSize", "maxAlternatives", "masquePalette", "showHandle", "warnOffscreen" })
+        resetKeys({ "orientation", "flyoutVerticalDirection", "flyoutHorizontalDirection", "iconSize", "maxAlternatives", "iconStyle", "showHandle", "warnOffscreen" })
+        if ns.Innervate then ns.Innervate:Refresh() end
         ns.Handle:Update()
         if ns.Offscreen then ns.Offscreen.snoozedSignature=nil; ns.Offscreen:Queue("appearance reset") end
     end, "Reset appearance")

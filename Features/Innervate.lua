@@ -362,6 +362,15 @@ function Innervate:ApplyPosition()
     end
 end
 
+-- The bar's icon style. Masque can't fade with the icon, so it keeps the
+-- plain edge.
+function Innervate:Style(visual, size)
+    local style = ns.db.iconStyle
+    if style == "MASQUE" then style = "DEFAULT" end
+    ns.HammerCore.Masque.Outline(visual, style, { size = size, plain = true })
+    visual.border:SetShown(style == "DEFAULT")
+end
+
 function Innervate:Refresh()
     if not self.slots or self.moving or ns.IsCombatLocked() then return end
     local spellID, spellName, icon = self:Spell()
@@ -375,6 +384,7 @@ function Innervate:Refresh()
         slot.target = choice and self:Target(choice.name, choice.unit)
         button:SetSize(size, size)
         button.icon:SetTexture(icon or self.ICON)
+        self:Style(button.visual, size)
         button.label:SetWidth(size + GAP)
         button.label:SetText(slot.name or "")
         button.label:SetShown(ns.db.innervateShowName)
@@ -435,6 +445,7 @@ function Innervate:CreateSlot(index)
     border:SetColorTexture(0.05, 0.04, 0.02, 1)
     button.icon = visual:CreateTexture(nil, "ARTWORK")
     button.icon:SetAllPoints(visual)
+    visual.icon, visual.border = button.icon, border
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.label = visual:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     button.label:SetPoint("TOP", visual, "BOTTOM", 0, -3)

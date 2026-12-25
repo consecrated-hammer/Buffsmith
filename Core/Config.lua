@@ -28,7 +28,7 @@ ns.defaults = {
     remindGalloping = false,
     palettePoint = { "CENTER", "CENTER", 0, -120 },
     iconSize = 40,
-    masquePalette = false,
+    iconStyle = "DEFAULT",
     orientation = "VERTICAL",
     flyoutVerticalDirection = "AUTO",
     flyoutHorizontalDirection = "AUTO",
@@ -103,6 +103,10 @@ function ns.InitConfig()
             if excluded == true then BuffsmithDB.ignoredConsumables[id] = true end
         end
     end
+    -- The Masque checkbox became the icon style dropdown.
+    if BuffsmithDB.masquePalette == true then BuffsmithDB.iconStyle = "MASQUE" end
+    BuffsmithDB.masquePalette = nil
+    if type(BuffsmithDB.iconStyle) ~= "string" then BuffsmithDB.iconStyle = "DEFAULT" end
     if type(BuffsmithDB.bindingZooms) ~= "table" then BuffsmithDB.bindingZooms = {} end
     for profile, zoom in pairs(BuffsmithDB.bindingZooms) do
         if type(profile) ~= "string" or (profile ~= "account" and not profile:match("^character:Player%-"))

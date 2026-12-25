@@ -4,11 +4,13 @@ ns.Palette = { buttons = {}, lastLayout = "not built" }
 local Palette = ns.Palette
 local Masque = ns.HammerCore.Masque
 
+-- Faded health and mana reminders take the icon styles only: Masque and the
+-- Blizzard frame can't fade with them, so they'd frame an empty slot.
 function Palette:Style(buttonFrame, size, secure, recovery)
-    if ns.db.masquePalette and not recovery and Masque.Apply(buttonFrame, "ready-bar", "Ready bar", size, secure) then
-        return
-    end
-    Masque.Clear(buttonFrame, secure)
+    local style = ns.db.iconStyle
+    if recovery and not ns.HammerCore.IconStyle.Has(style) then style = "DEFAULT" end
+    Masque.Outline(buttonFrame, style, { id = "ready-bar", name = "Ready bar", size = size, secure = secure,
+        plain = true, extra = buttonFrame.secretIcon, twin = recovery and true or false })
 end
 
 local function recipientName(entry)
@@ -235,15 +237,26 @@ end
 
 function Palette:ApplySecretAlpha(buttonFrame)
     local entry = buttonFrame.buffsmithEntry
+    local eachPart = ns.HammerCore.IconStyle.EachPart
+    -- A reused slot may still carry a faded border.
+    local function solid() eachPart(buttonFrame, false, function(part) part:SetAlpha(1) end) end
     if not (entry and entry.secretRecovery) then
         buttonFrame.icon:SetAlpha(1)
+        solid()
         buttonFrame.secretIcon:Hide()
         return
+    end
+    -- Each icon's border fades with it.
+    local function fadeParts(twin, api, ...)
+        local arguments, count = { ... }, select("#", ...)
+        eachPart(buttonFrame, twin, function(part) fade(part, api, unpack(arguments, 1, count)) end)
     end
     local curve = lowCurve(ns.Actions:Percent(entry) / 100)
     if not curve then
         buttonFrame.icon:SetAlpha(1)
+        solid()
         buttonFrame.secretIcon:Hide()
+        eachPart(buttonFrame, true, function(part) part:Hide() end)
         return
     end
     local manaType = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
@@ -252,6 +265,8 @@ function Palette:ApplySecretAlpha(buttonFrame)
     buttonFrame.secretIcon:Show()
     fade(buttonFrame.icon, UnitHealthPercent, "player", false, curve)
     fade(buttonFrame.secretIcon, UnitPowerPercent, "player", manaType, false, curve)
+    fadeParts(false, UnitHealthPercent, "player", false, curve)
+    fadeParts(true, UnitPowerPercent, "player", manaType, false, curve)
 end
 
 function Palette:RefreshSecretAlpha()
@@ -558,7 +573,7 @@ end
 function Palette:Refresh()
     if not self.frame then return end
     if ns.IsCombatLocked() then self.lastLayout = "hidden: combat"; return end
-    if not ns.db.masquePalette then
+    if ns.db.iconStyle ~= "MASQUE" then
         for _, frame in pairs(self.buttons) do Masque.Clear(frame, true) end
     end
     if ns.db.visibilityMode == "NEVER" then
