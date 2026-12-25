@@ -48,7 +48,8 @@ Buffsmith shows the self-buffs, party buffs and consumables you're missing as a 
   bear form first, and a key casts on your first choice. Healers come first,
   then casters, then everyone else with mana, or pick someone under **Buffs >
   Innervate**. On Forever it inspects nearby party members out of combat to see
-  their talents. WoW hides party mana from addons, so Buffsmith can't tell who
+  their talents. With CheckMark 1.6.0 or later installed, its marking window lets
+  you choose who goes first whenever it asks you to mark the party. WoW hides party mana from addons, so Buffsmith can't tell who
   is lowest or ignore an early click. Starts on for Forever, off for Retail.
 - **Tracking.** Find Herbs, Find Minerals and other tracking spells can sit on the bar until you turn them on. Gathering tracking starts ticked, class and racial tracking start off.
 - **One key for the lot.** Bind **Next buff key** in the game's key bindings and press it to work down the bar one missing buff at a time.

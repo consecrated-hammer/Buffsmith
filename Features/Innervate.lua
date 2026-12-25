@@ -56,13 +56,14 @@ function Innervate:Spell()
     return id, name, icon
 end
 
--- "Name", or "Name-Realm" from another realm. nil when the client hides it.
+-- "Name", or "Name-Realm" from another realm. On Forever the second part is a
+-- surname, which follows a space. nil when the client hides it.
 local function fullName(unit)
     if not UnitExists(unit) then return nil end
     local name, realm = UnitName(unit)
     name, realm = ns.Plain(name), ns.Plain(realm)
     if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT then return nil end
-    if type(realm) == "string" and realm ~= "" then return name .. "-" .. realm end
+    if type(realm) == "string" and realm ~= "" then return name .. (ns.TARGET == "Camelot" and " " or "-") .. realm end
     return name
 end
 
@@ -119,8 +120,8 @@ function Innervate:Candidates()
     return found
 end
 
--- Who gets an icon, first choice first. The first icon is the one the key uses.
-function Innervate:Choices()
+-- Everyone Innervate can reach, first choice first.
+function Innervate:Ordered()
     local chosen = {}
     for _, candidate in ipairs(self:Candidates()) do
         if ns.Actions:CanBuffUnit(candidate.unit) then
@@ -128,8 +129,47 @@ function Innervate:Choices()
             else chosen[#chosen + 1] = candidate end
         end
     end
+    return chosen
+end
+
+-- Who gets an icon. The first icon is the one the key uses.
+function Innervate:Choices()
+    local chosen = self:Ordered()
     if not ns.db.innervateEveryone then return { chosen[1] } end
     return chosen
+end
+
+-- ── For CheckMark's party window ───────────────────────────────────────────
+-- CheckMark calls Offer, Choose and OnChange, so keep their names and results.
+
+-- { first, spell, icon } when this party member can be given Innervate first.
+function Innervate:Offer(unit)
+    if not (self.slots and ns.db.innervate and ns.db.innervateCheckMark) then return nil end
+    local spellID, spell, icon = self:Spell()
+    if not spellID then return nil end
+    for index, choice in ipairs(self:Ordered()) do
+        if choice.unit == unit then return { first = index == 1, spell = spell, icon = icon or self.ICON } end
+    end
+end
+
+-- By GUID, since party numbers can change under an open window.
+function Innervate:Choose(guid)
+    if not guid or ns.IsCombatLocked() then return false end
+    for _, choice in ipairs(self:Ordered()) do
+        if ns.Plain(UnitGUID(choice.unit)) == guid then
+            ns.db.innervateTarget = choice.name
+            self:Refresh()
+            local settings = ns.HammerCore.Settings
+            if settings:IsShown() then settings:Select(settings.selected) end
+            return true
+        end
+    end
+    return false
+end
+
+-- Runs after the icons settle, such as when someone's talents are read.
+function Innervate:OnChange(callback)
+    self.changed = callback
 end
 
 -- Values and labels for the settings dropdown. A saved name stays listed
@@ -159,9 +199,24 @@ local function formsToLeave()
 end
 
 -- By name, not party number: if the group reshuffles mid-fight, party1 can
--- become someone else and the cast must not follow.
-function Innervate:Macro(name, spellName)
-    local who = "@" .. name .. ",help,nodead"
+-- become someone else and the cast must not follow. How macros take Forever's
+-- surnames isn't documented, so ask the client which form finds this player.
+-- If none does, their party number has to do.
+function Innervate:Target(name, unit)
+    local guid = ns.Plain(UnitGUID(unit))
+    if type(guid) ~= "string" then return unit end
+    for _, form in ipairs({ name, (name:gsub(" ", "-")), (name:match("^%S+")) }) do
+        local ok, found = pcall(function()
+            return ns.Plain(UnitGUID(form)) == guid
+                and SecureCmdOptionParse("[@" .. form .. ",exists] yes") == "yes"
+        end)
+        if ok and found then return form end
+    end
+    return unit
+end
+
+function Innervate:Macro(target, spellName)
+    local who = "@" .. target .. ",help,nodead"
     local cast = "/cast [" .. who .. "] " .. spellName
     local forms = ns.db.innervateLeaveForm and formsToLeave() or ""
     if forms == "" then return cast end
@@ -260,7 +315,7 @@ function Innervate:Report()
     if not self.slots then return "not a druid" end
     local watching = {}
     for _, slot in ipairs(self.slots) do
-        if slot.name then watching[#watching + 1] = tostring(slot.unit) .. " (talents " .. tostring(slot.tree) .. ", mana read " .. tostring(slot.lastRead) .. ")" end
+        if slot.name then watching[#watching + 1] = tostring(slot.unit) .. " (by " .. (slot.target == slot.unit and "party number" or "name") .. ", talents " .. tostring(slot.tree) .. ", mana read " .. tostring(slot.lastRead) .. ")" end
     end
     return "offered " .. tostring(ns.db.innervate) .. "; spell " .. tostring(self.spellID)
         .. "; watching " .. (#watching > 0 and table.concat(watching, ", ") or "nobody")
@@ -317,17 +372,19 @@ function Innervate:Refresh()
         local choice, button = choices[index], slot.button
         slot.name, slot.unit, slot.lastRead = choice and choice.name, choice and choice.unit, nil
         slot.tree = choice and choice.tree
+        slot.target = choice and self:Target(choice.name, choice.unit)
         button:SetSize(size, size)
         button.icon:SetTexture(icon or self.ICON)
         button.label:SetWidth(size + GAP)
         button.label:SetText(slot.name or "")
         button.label:SetShown(ns.db.innervateShowName)
         button:SetAttribute("type1", choice and "macro" or nil)
-        button:SetAttribute("macrotext1", choice and self:Macro(choice.name, spellName) or nil)
+        button:SetAttribute("macrotext1", choice and self:Macro(slot.target, spellName) or nil)
         self:ApplyVisibility(slot)
     end
     self:ApplyPosition()
     self:Update()
+    if self.changed then self.changed() end
 end
 
 -- The icons stay up while settings are open, so they can be seen and dragged.
@@ -448,7 +505,7 @@ end
 -- ── Settings ───────────────────────────────────────────────────────────────
 
 local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateIdle", "innervateSize",
-    "innervateShowName", "innervateEveryone", "innervateTalents", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
+    "innervateShowName", "innervateEveryone", "innervateTalents", "innervateCheckMark", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
 
 function Innervate:BuildOptions(panel, y)
     local UI = ns.HammerCore.UI
@@ -470,6 +527,10 @@ function Innervate:BuildOptions(panel, y)
         .. (forever and "Automatic puts healers first, then casters, then everyone else with mana. It" or "Automatic puts assigned healers first. It")
         .. " takes over when the player you pick isn't in your party.", y,
         function() return self:TargetChoices() end, get("innervateTarget"), set("innervateTarget"))
+    if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("CheckMark") then
+        _, y = UI.Check(panel, "Choose in CheckMark", "When CheckMark asks you to mark the party, pick who gets Innervate first in the same window.", y,
+            get("innervateCheckMark"), set("innervateCheckMark"))
+    end
     if forever then
         _, y = UI.Check(panel, "Check talents", "Inspect nearby priests, druids, shamans and paladins out of combat, so healers and casters come before melee.", y,
             get("innervateTalents"), set("innervateTalents"))

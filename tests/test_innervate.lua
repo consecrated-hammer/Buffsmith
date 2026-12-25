@@ -27,7 +27,14 @@ local function load(tocName, saved)
         if unit == "player" then return "Tester" end
         local who = member(unit); if who then return who.name, who.realm end
     end
-    UnitGUID = function(unit) return "guid-" .. tostring(unit) end
+    -- Names resolve too, in the one form this client takes.
+    UnitGUID = function(unit)
+        if unit == "player" or member(unit) then return "guid-" .. tostring(unit) end
+        for token, who in pairs(state.party) do
+            if not state.noNames and unit == (who.token or (who.realm and who.name .. "-" .. who.realm) or who.name) then return "guid-" .. token end
+        end
+    end
+    SecureCmdOptionParse = function(text) return UnitGUID(text:match("@(.-),")) and "yes" or nil end
     UnitExists = function(unit) return unit == "player" or member(unit) ~= nil end
     UnitIsUnit = function(a, b) return a == b end
     UnitIsPlayer = function() return true end
@@ -152,7 +159,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     state.party = { party1 = { name = "Zap", class = forever and "MAGE" or "EVOKER" }, party2 = { name = "Smash", class = "WARRIOR" },
         party3 = { name = "Astre", class = "DRUID" }, party4 = { name = "Holy", realm = "Far", class = "PALADIN", role = "HEALER" } }
     fire(I, "PLAYER_REGEN_ENABLED")
-    equal(first.name, "Holy-Far", "healer first, with realm")
+    equal(first.name, forever and "Holy Far" or "Holy-Far", "healer first, with realm or surname")
     state.party.party4 = nil
     fire(I, "GROUP_ROSTER_UPDATE")
     equal(first.name, "Astre", "then the class most in need")
@@ -274,6 +281,30 @@ do
     state.party.party1 = { name = "Smash", class = "WARRIOR" }
     equal(order(), "Tree Shadow Enh", "warriors never")
     equal(ns.HammerCore.Settings:Focus("Buffs", "Check talents", "Innervate") and true, true, "talent switch searchable")
+end
+-- Forever's surnames: whichever form the client accepts, else the party number.
+do
+    local ns, I = load("Buffsmith_Camelot.toc")
+    local function target() I:Refresh(); return I.slots[1].button:GetAttribute("macrotext1"):match("/cast %[@(.-),") end
+    state.party = { party1 = { name = "Astre", realm = "Dawn", class = "DRUID", token = "Astre Dawn" } }
+    equal(target(), "Astre Dawn", "full name"); equal(I.slots[1].name, "Astre Dawn", "shown with a space")
+    state.party.party1.token = "Astre-Dawn"; equal(target(), "Astre-Dawn", "hyphenated")
+    state.party.party1.token = "Astre"; equal(target(), "Astre", "first name")
+    state.noNames = true; equal(target(), "party1", "party number when no name works")
+end
+-- What CheckMark's party window uses.
+do
+    local ns, I = load("Buffsmith_Camelot.toc")
+    state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Astre", class = "DRUID" }, party3 = { name = "Smash", class = "WARRIOR" } }
+    local changes = 0
+    I:OnChange(function() changes = changes + 1 end)
+    equal(I:Offer("party2").first, true, "current first"); equal(I:Offer("party1").first, false, "could be first"); equal(I:Offer("party3"), nil, "no mana, no offer")
+    equal(I:Choose("guid-party1"), true, "chosen"); equal(I:Offer("party1").first, true, "now first")
+    equal(I.slots[1].name, "Zap", "icon follows"); equal(changes, 1, "CheckMark is told")
+    equal(I:Choose("guid-party3"), false, "not for warriors")
+    state.combat = true; equal(I:Choose("guid-party2"), false, "not in combat"); state.combat = false
+    ns.db.innervateCheckMark = false; equal(I:Offer("party1"), nil, "optional")
+    ns.db.innervateCheckMark = true; ns.db.innervate = false; equal(I:Offer("party1"), nil, "off with Innervate")
 end
 -- Retail's Innervate only takes on healers.
 do
