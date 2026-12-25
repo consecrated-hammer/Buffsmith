@@ -3,15 +3,16 @@ local addonName, ns = ...
 -- ============================================================
 -- Innervate: a druid's prompt for a party member low on mana
 -- ============================================================
--- The bar is empty in combat, so this is its own secure button. Everything
--- secure (who it casts on, where it sits, whether it's shown) is settled out
--- of combat. In combat only the look changes.
+-- The bar is empty in combat, so these are their own secure buttons, one per
+-- player watched. Everything secure (who each casts on, where it sits, whether
+-- it's shown) is settled out of combat. In combat only the look changes, so
+-- an icon never swaps to someone else mid-fight.
 --
 -- A grouped player's mana is secret: Lua may not compare it. The client runs
 -- it through a step curve and the result goes straight into SetAlpha, so the
 -- icon goes bright without Buffsmith ever knowing the number. Nothing may be
--- decided from it, which is why the button can't switch itself off while the
--- icon is faint.
+-- decided from it: two players can't be compared, and a button can't switch
+-- itself off while its icon is faint.
 
 ns.Innervate = {}
 local Innervate = ns.Innervate
@@ -69,12 +70,17 @@ function Innervate:Candidates()
     return found
 end
 
-function Innervate:Choose()
-    local found = self:Candidates()
-    for _, candidate in ipairs(found) do
-        if candidate.name == ns.db.innervateTarget then return candidate end
+-- Who gets an icon, first choice first. The first icon is the one the key uses.
+function Innervate:Choices()
+    local chosen = {}
+    for _, candidate in ipairs(self:Candidates()) do
+        if ns.Actions:CanBuffUnit(candidate.unit) then
+            if candidate.name == ns.db.innervateTarget then table.insert(chosen, 1, candidate)
+            else chosen[#chosen + 1] = candidate end
+        end
     end
-    return found[1]
+    if not ns.db.innervateEveryone then return { chosen[1] } end
+    return chosen
 end
 
 -- Values and labels for the settings dropdown. A saved name stays listed
@@ -146,61 +152,70 @@ function Innervate:Ready()
     return start == 0 or duration <= 1.5
 end
 
--- The armed player's current party unit, which can change mid-fight.
-function Innervate:Unit()
-    if not self.name then return nil end
+-- A watched player's current party unit, which can change mid-fight.
+function Innervate:Unit(slot)
+    if not slot.name then return nil end
     local hidden = false
     for _, unit in ipairs(UNITS) do
         if UnitExists(unit) then
             if ns.IsSecret((UnitName(unit))) then hidden = true
-            elseif fullName(unit) == self.name then
-                self.unit = unit
+            elseif fullName(unit) == slot.name then
+                slot.unit = unit
                 return unit
             end
         end
     end
-    return hidden and UnitExists(self.unit) and self.unit or nil
+    return hidden and UnitExists(slot.unit) and slot.unit or nil
 end
 
-function Innervate:Update()
-    local button = self.button
-    if not button then return end
+function Innervate:UpdateSlot(slot, ready)
+    local icon, visual = slot.button.icon, slot.button.visual
     if self.preview and not ns.IsCombatLocked() then
-        button.icon:SetDesaturated(false)
-        button.icon:SetVertexColor(1, 1, 1)
-        button.visual:SetAlpha(1)
+        icon:SetDesaturated(false)
+        icon:SetVertexColor(1, 1, 1)
+        visual:SetAlpha(1)
         return
     end
-    if not self.name then button.visual:SetAlpha(0); return end
-    local idle, unit, ready = ns.db.innervateIdle / 100, self:Unit(), self:Ready()
-    button.icon:SetDesaturated(ready == false)
+    if not slot.name then visual:SetAlpha(0); return end
+    local idle, unit = ns.db.innervateIdle / 100, self:Unit(slot)
+    icon:SetDesaturated(ready == false)
     local reach
     if unit and C_Spell and C_Spell.IsSpellInRange then
         local ok, value = pcall(C_Spell.IsSpellInRange, self.spellID, unit)
         if ok then reach = ns.Plain(value) end
     end
-    if reach == false then button.icon:SetVertexColor(1, 0.35, 0.35) else button.icon:SetVertexColor(1, 1, 1) end
+    if reach == false then icon:SetVertexColor(1, 0.35, 0.35) else icon:SetVertexColor(1, 1, 1) end
     if not unit or ready == false or ns.Plain(UnitIsDeadOrGhost(unit)) == true
         or (UnitIsConnected and ns.Plain(UnitIsConnected(unit)) == false) then
-        button.visual:SetAlpha(idle)
+        visual:SetAlpha(idle)
         return
     end
     local curve = curveFor(ns.db.innervatePercent, ns.db.innervateIdle)
     local mana = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
     -- No reading means no prompt. A stuck bright icon would only cry wolf.
-    if not curve then self.lastRead = "no curve support"; button.visual:SetAlpha(idle); return end
+    if not curve then slot.lastRead = "no curve support"; visual:SetAlpha(idle); return end
     local ok, problem = pcall(function()
-        button.visual:SetAlpha(UnitPowerPercent(unit, mana, false, curve))
+        visual:SetAlpha(UnitPowerPercent(unit, mana, false, curve))
     end)
-    self.lastRead = ok and "ok" or tostring(problem)
-    if not ok then button.visual:SetAlpha(idle) end
+    slot.lastRead = ok and "ok" or tostring(problem)
+    if not ok then visual:SetAlpha(idle) end
+end
+
+function Innervate:Update()
+    if not self.slots then return end
+    local ready = self:Ready()
+    for _, slot in ipairs(self.slots) do self:UpdateSlot(slot, ready) end
 end
 
 function Innervate:Report()
-    if not self:IsDruid() then return "not a druid" end
+    if not self.slots then return "not a druid" end
+    local watching = {}
+    for _, slot in ipairs(self.slots) do
+        if slot.name then watching[#watching + 1] = tostring(slot.unit) .. " (mana read " .. tostring(slot.lastRead) .. ")" end
+    end
     return "offered " .. tostring(ns.db.innervate) .. "; spell " .. tostring(self.spellID)
-        .. "; watching " .. (self.name and tostring(self.unit) or "nobody")
-        .. "; ready " .. tostring(self:Ready()) .. "; mana read " .. tostring(self.lastRead)
+        .. "; watching " .. (#watching > 0 and table.concat(watching, ", ") or "nobody")
+        .. "; ready " .. tostring(self:Ready())
 end
 
 -- ── Secure setup, out of combat only ───────────────────────────────────────
@@ -209,59 +224,82 @@ function Innervate:Rule()
     return "[@player,dead] hide; " .. (ns.db.innervateCombatOnly and "[combat] show; hide" or "show")
 end
 
-function Innervate:ApplyVisibility()
-    local rule = not self.preview and self.name and self:Rule() or nil
-    if rule ~= self.rule then
-        self.rule = rule
-        if rule then RegisterStateDriver(self.button, "visibility", rule)
-        else UnregisterStateDriver(self.button, "visibility") end
+function Innervate:ApplyVisibility(slot)
+    local rule = not self.preview and slot.name and self:Rule() or nil
+    if rule ~= slot.rule then
+        slot.rule = rule
+        if rule then RegisterStateDriver(slot.button, "visibility", rule)
+        else UnregisterStateDriver(slot.button, "visibility") end
     end
-    if not rule then self.button:SetShown(self.preview == true) end
+    -- Settings always show one icon to drag, even with nobody to watch.
+    if not rule then slot.button:SetShown(self.preview == true and (slot.name ~= nil or slot.index == 1)) end
 end
+
+-- The first icon has the saved position. The rest line up from it.
+local GAP, NAME_HEIGHT = 8, 16
+local GROWTH = {
+    RIGHT = { "LEFT", "RIGHT", 1, 0 },
+    LEFT = { "RIGHT", "LEFT", -1, 0 },
+    DOWN = { "TOP", "BOTTOM", 0, -1 },
+    UP = { "BOTTOM", "TOP", 0, 1 },
+}
 
 function Innervate:ApplyPosition()
     local point = ns.db.innervatePoint
-    self.button:ClearAllPoints()
-    self.button:SetPoint(point[1], UIParent, point[2], point[3], point[4])
+    local grow = GROWTH[ns.db.innervateGrow]
+    local down = GAP + (ns.db.innervateShowName and NAME_HEIGHT or 0)
+    for index, slot in ipairs(self.slots) do
+        slot.button:ClearAllPoints()
+        if index == 1 then
+            slot.button:SetPoint(point[1], UIParent, point[2], point[3], point[4])
+        else
+            slot.button:SetPoint(grow[1], self.slots[index - 1].button, grow[2], grow[3] * GAP, grow[4] * down)
+        end
+    end
 end
 
 function Innervate:Refresh()
-    if not self.button or ns.IsCombatLocked() then return end
+    if not self.slots or self.moving or ns.IsCombatLocked() then return end
     local spellID, spellName, icon = self:Spell()
-    local choice = ns.db.innervate and spellID and self:Choose() or nil
-    if choice and not ns.Actions:CanBuffUnit(choice.unit) then choice = nil end
+    local choices = ns.db.innervate and spellID and self:Choices() or {}
     self.spellID, self.spellName = spellID, spellName
-    self.name, self.unit = choice and choice.name, choice and choice.unit
-    local button = self.button
-    button:SetSize(ns.db.innervateSize, ns.db.innervateSize)
-    button.icon:SetTexture(icon or self.ICON)
-    button.label:SetText(self.name or "")
-    button.label:SetShown(ns.db.innervateShowName)
-    button:SetAttribute("type1", choice and "macro" or nil)
-    button:SetAttribute("macrotext1", choice and self:Macro(choice.name, spellName) or nil)
-    self:ApplyVisibility()
+    local size = ns.db.innervateSize
+    for index, slot in ipairs(self.slots) do
+        local choice, button = choices[index], slot.button
+        slot.name, slot.unit, slot.lastRead = choice and choice.name, choice and choice.unit, nil
+        button:SetSize(size, size)
+        button.icon:SetTexture(icon or self.ICON)
+        button.label:SetWidth(size + GAP)
+        button.label:SetText(slot.name or "")
+        button.label:SetShown(ns.db.innervateShowName)
+        button:SetAttribute("type1", choice and "macro" or nil)
+        button:SetAttribute("macrotext1", choice and self:Macro(choice.name, spellName) or nil)
+        self:ApplyVisibility(slot)
+    end
+    self:ApplyPosition()
     self:Update()
 end
 
--- The icon stays up while settings are open, so it can be seen and dragged.
+-- The icons stay up while settings are open, so they can be seen and dragged.
 function Innervate:SetPreview(shown)
-    if not self.button then return end
+    if not self.slots then return end
     self.preview = shown == true and ns.db.innervate and self:Spell() ~= nil
     self:Refresh()
 end
 
 function Innervate:SavePosition()
-    local button = self.button
     if not self.moving then return end
     self.moving = nil
+    local button = self.slots[1].button
     button:StopMovingOrSizing()
     if button.SetUserPlaced then button:SetUserPlaced(false) end
     local point, _, relativePoint, x, y = button:GetPoint()
     ns.db.innervatePoint = { point, relativePoint, x, y }
+    self:Refresh()
 end
 
 function Innervate:ResetPosition()
-    if not self.button or ns.IsCombatLocked() then return end
+    if not self.slots or ns.IsCombatLocked() then return end
     local point = ns.defaults.innervatePoint
     ns.db.innervatePoint = { point[1], point[2], point[3], point[4] }
     self:ApplyPosition()
@@ -272,12 +310,10 @@ local STATE_EVENTS = { "GROUP_ROSTER_UPDATE", "PLAYER_REGEN_ENABLED", "PLAYER_EN
 local LOOK_EVENTS = { "SPELL_UPDATE_COOLDOWN", "UNIT_CONNECTION", "PLAYER_REGEN_DISABLED" }
 local UNIT_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER", "UNIT_IN_RANGE_UPDATE", "UNIT_FLAGS" }
 
-function Innervate:Create()
-    if self.button or not self:IsDruid() then return end
-    local button = CreateFrame("Button", "BuffsmithInnervateButton", UIParent, "SecureActionButtonTemplate")
-    self.button = button
+function Innervate:CreateSlot(index)
+    local button = CreateFrame("Button", "BuffsmithInnervateButton" .. (index > 1 and index or ""), UIParent, "SecureActionButtonTemplate")
+    local slot = { index = index, button = button }
     button:Hide()
-    button:SetMovable(true)
     button:SetClampedToScreen(true)
     button:SetAttribute("useOnKeyDown", false)
     button:RegisterForClicks("LeftButtonUp")
@@ -295,24 +331,34 @@ function Innervate:Create()
     button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.label = visual:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     button.label:SetPoint("TOP", visual, "BOTTOM", 0, -3)
+    if button.label.SetWordWrap then button.label:SetWordWrap(false) end
 
+    -- Dragging any icon moves the first, and the others are anchored to it.
     button:SetScript("OnDragStart", function()
         if ns.IsCombatLocked() then return end
         self.moving = true
-        button:StartMoving()
+        self.slots[1].button:StartMoving()
     end)
     button:SetScript("OnDragStop", function()
         if not ns.IsCombatLocked() then self:SavePosition() end
     end)
     button:SetScript("OnEnter", function()
-        if not ns.db.showTooltip or not (self.name or self.preview) then return end
+        if not ns.db.showTooltip or not (slot.name or self.preview) then return end
         GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.spellName or SPELL.label)
-        GameTooltip:AddLine(self.name and ("Click: cast on " .. self.name) or "Nobody in your party uses mana", 0.85, 0.85, 0.85)
+        GameTooltip:AddLine(slot.name and ("Click: cast on " .. slot.name) or "Nobody in your party uses mana", 0.85, 0.85, 0.85)
         if not ns.IsCombatLocked() then GameTooltip:AddLine("Drag: move", 0.85, 0.85, 0.85) end
         GameTooltip:Show()
     end)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return slot
+end
+
+function Innervate:Create()
+    if self.slots or not self:IsDruid() then return end
+    self.slots = {}
+    for index in ipairs(UNITS) do self.slots[index] = self:CreateSlot(index) end
+    self.slots[1].button:SetMovable(true)
 
     local state = {}
     local events = CreateFrame("Frame")
@@ -338,14 +384,13 @@ function Innervate:Create()
         -- have moved.
         self:Update()
     end)
-    self:ApplyPosition()
     self:Refresh()
 end
 
 -- ── Settings ───────────────────────────────────────────────────────────────
 
 local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateIdle", "innervateSize",
-    "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }
+    "innervateShowName", "innervateEveryone", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
 
 function Innervate:BuildOptions(panel, y)
     local UI = ns.HammerCore.UI
@@ -353,12 +398,14 @@ function Innervate:BuildOptions(panel, y)
     local function set(key) return function(value) ns.db[key] = value; self:Refresh() end end
     local function percent(value) return value .. "%" end
     _, y = UI.Header(panel, "Innervate", y, self.ICON)
-    _, y = UI.Check(panel, "Offer Innervate", "Brighten an Innervate icon when a party member runs low on mana, in and out of combat.", y,
+    _, y = UI.Check(panel, "Offer Innervate", "Brighten an icon when a party member runs low on mana, in and out of combat.", y,
         get("innervate"), function(value)
             ns.db.innervate = value
             self:SetPreview(ns.HammerCore.Settings:IsShown())
         end)
-    _, y = UI.DynamicDropdown(panel, "Who to watch", "Automatic picks a healer first, then the class that relies on mana most. If the player you pick isn't in your party, Automatic takes over.", y,
+    _, y = UI.Check(panel, "Watch everyone", "One icon for each party member who uses mana. Turn this off to watch your first choice only.", y,
+        get("innervateEveryone"), set("innervateEveryone"))
+    _, y = UI.DynamicDropdown(panel, "First choice", "Gets the first icon and the Innervate key. Automatic picks a healer, then the class that relies on mana most, and takes over when the player you pick isn't in your party.", y,
         function() return self:TargetChoices() end, get("innervateTarget"), set("innervateTarget"))
     _, y = UI.Slider(panel, "Offer below", "How low their mana gets before the icon brightens.", y, 5, 90, 5,
         get("innervatePercent"), set("innervatePercent"), percent)
@@ -366,7 +413,9 @@ function Innervate:BuildOptions(panel, y)
         get("innervateIdle"), set("innervateIdle"), percent)
     _, y = UI.Slider(panel, "Innervate icon size", nil, y, 24, 96, 2,
         get("innervateSize"), set("innervateSize"), function(value) return value .. " px" end)
-    _, y = UI.Check(panel, "Player name", "Show who it will be cast on under the icon.", y,
+    _, y = UI.Dropdown(panel, "Extra icons go", "Which way the other icons line up from the first.", y,
+        { "RIGHT", "LEFT", "DOWN", "UP" }, { "Right", "Left", "Down", "Up" }, get("innervateGrow"), set("innervateGrow"))
+    _, y = UI.Check(panel, "Player name", "Show who each icon casts on underneath it.", y,
         get("innervateShowName"), set("innervateShowName"))
     _, y = UI.Check(panel, "Only in combat", "Hide the icon between fights.", y,
         get("innervateCombatOnly"), set("innervateCombatOnly"))
@@ -374,7 +423,7 @@ function Innervate:BuildOptions(panel, y)
         get("innervateLeaveForm"), set("innervateLeaveForm"))
     y = UI.Columns(panel, 1, y)
     _, y = UI.ActionButton(panel, y, "Re-centre Innervate", function() self:ResetPosition() end,
-        "The icon shows while settings are open. Drag it wherever you like, or put it back here.")
+        "The icons show while settings are open. Drag them wherever you like, or put them back here.")
     _, y = UI.SettingLink(panel, y, "Set an Innervate key", "Key Bindings", "Available")
     _, y = UI.PageReset(panel, y, function()
         for _, key in ipairs(KEYS) do ns.db[key] = ns.defaults[key] end

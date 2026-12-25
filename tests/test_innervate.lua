@@ -85,7 +85,8 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(ns.db.innervate, forever, "on for Forever, off for Retail")
     ns.db.innervate = true
     I:Refresh()
-    local button = I.button
+    local first = I.slots[1]
+    local button = first.button
 
     -- Armed on Astre, by name, leaving only forms that can't cast it.
     equal(button:GetAttribute("type1"), "macro", "armed")
@@ -125,7 +126,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     state.party = { party1 = { name = "Stranger", class = "PRIEST" }, party2 = { name = "Astre", class = "DRUID" } }
     fire(I, "GROUP_ROSTER_UPDATE")
     equal(state.readUnit, "party2", "follows Astre to a new party slot")
-    equal(I.name, "Astre", "target can't change in combat")
+    equal(first.name, "Astre", "target can't change in combat")
     state.party.party2.dead = true
     fire(I, "UNIT_FLAGS")
     equal(button.visual.alpha, idle, "no prompt for the dead")
@@ -133,7 +134,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     fire(I, "GROUP_ROSTER_UPDATE")
     equal(button.visual.alpha, idle, "no prompt once they've left")
     state.party = { party1 = { name = SECRET, class = SECRET } }
-    I.unit = "party1"
+    first.unit = "party1"
     fire(I, "UNIT_POWER_UPDATE")
     equal(state.readUnit, "party1", "hidden names keep the last known slot")
     state.readFails = true
@@ -151,18 +152,55 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Smash", class = "WARRIOR" },
         party3 = { name = "Astre", class = "DRUID" }, party4 = { name = "Holy", realm = "Far", class = "PALADIN", role = "HEALER" } }
     fire(I, "PLAYER_REGEN_ENABLED")
-    equal(I.name, "Holy-Far", "healer first, with realm")
+    equal(first.name, "Holy-Far", "healer first, with realm")
     state.party.party4 = nil
     fire(I, "GROUP_ROSTER_UPDATE")
-    equal(I.name, "Astre", "then the class most in need")
+    equal(first.name, "Astre", "then the class most in need")
     ns.db.innervateTarget = "Zap"; I:Refresh()
-    equal(I.name, "Zap", "a chosen player wins")
+    equal(first.name, "Zap", "a chosen player wins")
     state.party.party1 = nil
     fire(I, "GROUP_ROSTER_UPDATE")
-    equal(I.name, "Astre", "an absent choice falls back to Automatic")
+    equal(first.name, "Astre", "an absent choice falls back to Automatic")
     local values = I:TargetChoices()
     equal(values[#values], "Zap", "an absent choice stays listed")
     ns.db.innervateTarget = "AUTO"
+
+    -- A mage and a boomkin, both low: an icon each, lit on their own mana.
+    state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Smash", class = "WARRIOR" },
+        party3 = { name = "Astre", class = "DRUID" } }
+    I:Refresh()
+    local second = I.slots[2]
+    equal(first.name, "Astre", "boomkin first"); equal(second.name, "Zap", "mage second"); equal(I.slots[3].name, nil, "no icon for a warrior")
+    equal(second.button:GetAttribute("macrotext1"):match("/cast.*"), "/cast [@Zap,help,nodead] Anregen", "second icon casts on the mage")
+    equal(drivers[I.slots[3].button], nil, "spare icons stay hidden"); equal(I.slots[3].button:IsShown(), false, "spare hidden")
+    local reads = {}
+    local percent = UnitPowerPercent
+    UnitPowerPercent = function(unit, ...) reads[unit] = true; return percent(unit, ...) end
+    fire(I, "PLAYER_REGEN_DISABLED"); state.combat = true
+    second.button.visual.alpha, button.visual.alpha = nil, nil
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(reads.party1 and reads.party3, true, "each reads its own player")
+    equal(button.visual.alpha, SECRET, "first lit by mana"); equal(second.button.visual.alpha, SECRET, "second lit by mana")
+    state.party.party3.dead = true
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(button.visual.alpha, idle, "one fades"); equal(second.button.visual.alpha, SECRET, "without the other")
+    equal(second.name, "Zap", "and nobody changes places mid-fight")
+    state.combat, state.party.party3.dead = false, nil
+    for _, way in ipairs({ "LEFT", "UP", "DOWN", "RIGHT" }) do ns.db.innervateGrow = way; I:Refresh() end
+    I:SetPreview(true)
+    equal(second.button:IsShown(), true, "settings show both"); equal(I.slots[3].button:IsShown(), false, "and no spares")
+    I:SetPreview(false)
+    -- Dragging the second icon moves the group and saves the first's place.
+    second.button.scripts.OnDragStart(second.button)
+    equal(I.moving, true, "any icon drags the group")
+    I:Refresh()
+    second.button.scripts.OnDragStop(second.button)
+    equal(I.moving, nil, "drag saved"); equal(type(ns.db.innervatePoint[1]), "string", "position saved")
+    ns.db.innervateEveryone = false; I:Refresh()
+    equal(first.name, "Astre", "one player only"); equal(second.name, nil, "no second icon")
+    equal(second.button:GetAttribute("type1"), nil, "second disarmed")
+    ns.db.innervateEveryone = true
+    state.party.party1 = nil; I:Refresh()
 
     -- Settings.
     ns.db.innervateLeaveForm = false; I:Refresh()
@@ -175,10 +213,10 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     fire(I, "PLAYER_REGEN_DISABLED")
     equal(drivers[button], "[@player,dead] hide; [combat] show; hide", "combat ends the preview while still unlocked")
     state.flagged.party3 = true; I:Refresh()
-    equal(I.name, nil, "respects Skip PvP-flagged players"); equal(button:GetAttribute("type1"), nil, "and disarms")
+    equal(first.name, nil, "respects Skip PvP-flagged players"); equal(button:GetAttribute("type1"), nil, "and disarms")
     state.flagged.party3 = nil
     state.party = { party2 = { name = "Smash", class = "WARRIOR" } }; I:Refresh()
-    equal(I.name, nil, "nobody to help"); equal(button:IsShown(), false, "so nothing shows")
+    equal(first.name, nil, "nobody to help"); equal(button:IsShown(), false, "so nothing shows")
     state.party = { party1 = { name = "Astre", class = "DRUID" } }
     ns.db.innervate = false; I:Refresh()
     equal(button:GetAttribute("type1"), nil, "off disarms")
@@ -188,7 +226,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
 
     -- Settings page and key binding.
     local settings = ns.HammerCore.Settings
-    for _, label in ipairs({ "Offer Innervate", "Who to watch", "Offer below", "Faded icon", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
+    for _, label in ipairs({ "Offer Innervate", "Watch everyone", "First choice", "Extra icons go", "Offer below", "Faded icon", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
         settings:Show("Buffs", "Innervate")
         assert(settings:Focus("Buffs", label, "Innervate"), label .. " can be searched")
     end
@@ -200,8 +238,8 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 
     -- Broken saved values heal; good ones survive.
-    ns = load(toc, { innervatePercent = 400, innervateIdle = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervate = "yes", innervateSize = 60 })
+    ns = load(toc, { innervatePercent = 400, innervateIdle = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
     equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateIdle, 20, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
-    equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
+    equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervateGrow, "RIGHT", "default direction"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
 end
 io.write("innervate: arming, combat look, target choice, settings and bindings passed on both clients\n")

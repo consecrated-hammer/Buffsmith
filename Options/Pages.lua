@@ -860,7 +860,7 @@ local TRIGGER = {
 local BINDABLE = { TRIGGER }
 if ns.Innervate:IsDruid() then
     BINDABLE[2] = { id = "innervate", name = "Innervate", icon = ns.Innervate.ICON, command = ns.Innervate.COMMAND,
-        detail = "Casts on the party member being watched. Works in combat." }
+        detail = "Casts on your first choice, the first Innervate icon. Works in combat." }
 end
 
 HC.Settings:NewPage({ name = "Key Bindings", columns = 1, description = "One key for your next missing buff." }, function(panel, y)
