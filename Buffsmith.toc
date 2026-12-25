@@ -2,7 +2,7 @@
 ## Title: Buffsmith
 ## Author: consecrated-hammer
 ## Version: 1.19.0
-## X-ReleaseDate: 2026-12-25
+## X-ReleaseDate: 2026-12-26
 ## Notes: Out-of-combat self-buff and consumable bar.
 ## SavedVariables: BuffsmithDB
 ## OptionalDeps: Masque
