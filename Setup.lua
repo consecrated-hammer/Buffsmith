@@ -100,6 +100,9 @@ local WHATS_NEW = {
     { version = "1.19.0", date = "2026-12-25", items = {
         { title = "Mana from heaven, or at least from a cat", text = "Druids: each party member who uses mana gets an Innervate icon that lights up when they run low, even mid-fight. Click it and it drops cat or bear form for you.", client = "forever", kind = "new", page = "Buffs", tab = "Innervate" },
         { title = "Mana from heaven, or at least from a cat", text = "Druids: turn on Offer Innervate and each healer in your party gets an icon that lights up when they run low on mana, even mid-fight.", client = "retail", kind = "new", page = "Buffs", tab = "Innervate" },
+        { title = "Meet the family", text = "Everything else from the same forge, on one page. Point at a card to flip it over, click it for the CurseForge link.", kind = "new", page = "More addons" },
+        { title = "Harder homework", text = "The lore quiz now has 2,320 questions, with new categories for holidays, mounts, pets, professions, dragons and more.", kind = "improved" },
+        { title = "Tidier settings", text = "Section headers stand out more, and the mouse wheel no longer nudges a slider while you're scrolling past.", kind = "improved" },
     } },
     { version = "1.18.3", date = "2026-12-25", items = {
         { title = "Snacks without borders", text = "Food, flasks, scrolls, oils, poisons and fishing gear are now recognised in every language, not just English. Guten Appetit.", kind = "fix", page = "Consumables" },
