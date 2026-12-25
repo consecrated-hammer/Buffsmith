@@ -51,6 +51,7 @@ ns.defaults = {
     innervate = ns.TARGET == "Camelot",
     innervateEveryone = true,
     innervateTarget = "AUTO",
+    innervateTalents = true,
     innervateGrow = "RIGHT",
     innervatePercent = 30,
     innervateIdle = 20,
@@ -204,7 +205,7 @@ function ns.InitConfig()
         BuffsmithDB.palettePoint = { "CENTER", "CENTER", 0, -120 }
         BuffsmithDB.paletteAnchorVersion = nil
     end
-    for _, key in ipairs({ "innervate", "innervateEveryone", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
+    for _, key in ipairs({ "innervate", "innervateEveryone", "innervateTalents", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
         if type(BuffsmithDB[key]) ~= "boolean" then BuffsmithDB[key] = ns.defaults[key] end
     end
     for key, range in pairs({ innervatePercent = { 5, 90 }, innervateIdle = { 0, 60 }, innervateSize = { 24, 96 } }) do

@@ -99,7 +99,7 @@ end
 local WHATS_NEW = {
     { version = "1.19.0", date = "2026-12-25", items = {
         { title = "Mana from heaven, or at least from a cat", text = "Druids: each party member who uses mana gets an Innervate icon that lights up when they run low, even mid-fight. Click it and it drops cat or bear form for you.", client = "forever", kind = "new", page = "Buffs", tab = "Innervate" },
-        { title = "Mana from heaven, or at least from a cat", text = "Druids: turn on Offer Innervate and each party member who uses mana gets an icon that lights up when they run low, even mid-fight.", client = "retail", kind = "new", page = "Buffs", tab = "Innervate" },
+        { title = "Mana from heaven, or at least from a cat", text = "Druids: turn on Offer Innervate and each healer in your party gets an icon that lights up when they run low on mana, even mid-fight.", client = "retail", kind = "new", page = "Buffs", tab = "Innervate" },
     } },
     { version = "1.18.3", date = "2026-12-25", items = {
         { title = "Snacks without borders", text = "Food, flasks, scrolls, oils, poisons and fishing gear are now recognised in every language, not just English. Guten Appetit.", kind = "fix", page = "Consumables" },

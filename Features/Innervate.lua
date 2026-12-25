@@ -24,8 +24,24 @@ Innervate.COMMAND = "CLICK BuffsmithInnervateButton:LeftButton"
 
 -- Innervate can be cast from these. Any other form has to go first.
 local CASTER_FORMS = { [24858] = true, [33891] = true }
--- Automatic picks an assigned healer, then whoever leans on mana the most.
-local MANA_CLASSES = { PRIEST = 1, DRUID = 2, SHAMAN = 3, PALADIN = 4, MAGE = 5, WARLOCK = 6, EVOKER = 7 }
+-- Everyone Innervate can help, and the order to break ties in. Forever's works
+-- on anyone, and there hunters use mana too. Retail's only takes on healers.
+local CLASSES = ns.TARGET == "Camelot"
+    and { PRIEST = 1, DRUID = 2, MAGE = 3, SHAMAN = 4, PALADIN = 5, WARLOCK = 6, HUNTER = 7 }
+    or { PRIEST = 1, DRUID = 2, SHAMAN = 3, PALADIN = 4, EVOKER = 5, MONK = 6 }
+-- How much someone leans on their mana: healers, casters, warlocks (who can
+-- tap health for it), then fighters who use a bit of it, and ferals last.
+local HEALING, CASTING, TAPPING, FIGHTING, SHIFTING = 1, 2, 3, 4, 5
+local CLASS_NEED = { PRIEST = HEALING, DRUID = CASTING, MAGE = CASTING, SHAMAN = CASTING, PALADIN = CASTING,
+    WARLOCK = TAPPING, HUNTER = FIGHTING }
+-- The classes whose talents change that.
+local TREE_NEED = {
+    PRIEST = { DISCIPLINE = HEALING, HOLY = HEALING, SHADOW = CASTING },
+    DRUID = { RESTORATION = HEALING, BALANCE = CASTING, FERAL = SHIFTING },
+    SHAMAN = { RESTORATION = HEALING, ELEMENTAL = CASTING, ENHANCEMENT = FIGHTING },
+    PALADIN = { HOLY = HEALING, PROTECTION = FIGHTING, RETRIBUTION = FIGHTING },
+}
+local TALENT_CHECK, TALENT_REFRESH = 5, 300
 local UNITS = { "party1", "party2", "party3", "party4" }
 
 function Innervate:IsDruid()
@@ -50,21 +66,54 @@ local function fullName(unit)
     return name
 end
 
--- Party members who use mana, best automatic choice first.
+-- Someone's talent tree. The last answer is kept for the session, so the order
+-- doesn't shuffle when they wander out of inspect range.
+function Innervate:Tree(unit, class)
+    if not (ns.db.innervateTalents and TREE_NEED[class] and ns.TARGET == "Camelot") then return nil end
+    local guid = ns.Plain(UnitGUID(unit))
+    if type(guid) ~= "string" then return nil end
+    local known = self.trees[guid]
+    if known and GetTime() - known.at < TALENT_REFRESH then return known.tree end
+    local tree = ns.Talents:Get(unit)
+    if tree then
+        self.trees[guid] = { tree = tree, at = GetTime() }
+        return tree
+    end
+    return known and known.tree
+end
+
+-- How much this party member needs it, lowest first, or nil to leave them out.
+function Innervate:Need(unit, class)
+    if not CLASSES[class] then return nil end
+    local ok, role = pcall(UnitGroupRolesAssigned or function() end, unit)
+    role = ok and ns.Plain(role) or nil
+    if role == "HEALER" then return 0 end
+    if ns.TARGET ~= "Camelot" then
+        -- With no role to go on, a class that can heal might be healing.
+        if role == "TANK" or role == "DAMAGER" then return nil end
+        return HEALING
+    end
+    local tree = self:Tree(unit, class)
+    return tree and TREE_NEED[class][tree] or CLASS_NEED[class], tree
+end
+
+-- Party members Innervate can help, best automatic choice first.
 function Innervate:Candidates()
     local found = {}
     for index, unit in ipairs(UNITS) do
         local name = fullName(unit)
         local _, class = UnitClass(unit)
-        local rank = name and MANA_CLASSES[ns.Plain(class) or ""]
-        if rank and ns.Plain(UnitIsPlayer(unit)) ~= false then
-            local ok, role = pcall(UnitGroupRolesAssigned or function() end, unit)
-            if ok and ns.Plain(role) == "HEALER" then rank = 0 end
-            found[#found + 1] = { unit = unit, name = name, rank = rank, index = index }
+        class = ns.Plain(class) or ""
+        if name and ns.Plain(UnitIsPlayer(unit)) ~= false then
+            local need, tree = self:Need(unit, class)
+            if need then
+                found[#found + 1] = { unit = unit, name = name, need = need, tree = tree, class = CLASSES[class], index = index }
+            end
         end
     end
     table.sort(found, function(a, b)
-        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.need ~= b.need then return a.need < b.need end
+        if a.class ~= b.class then return a.class < b.class end
         return a.index < b.index
     end)
     return found
@@ -211,7 +260,7 @@ function Innervate:Report()
     if not self.slots then return "not a druid" end
     local watching = {}
     for _, slot in ipairs(self.slots) do
-        if slot.name then watching[#watching + 1] = tostring(slot.unit) .. " (mana read " .. tostring(slot.lastRead) .. ")" end
+        if slot.name then watching[#watching + 1] = tostring(slot.unit) .. " (talents " .. tostring(slot.tree) .. ", mana read " .. tostring(slot.lastRead) .. ")" end
     end
     return "offered " .. tostring(ns.db.innervate) .. "; spell " .. tostring(self.spellID)
         .. "; watching " .. (#watching > 0 and table.concat(watching, ", ") or "nobody")
@@ -267,6 +316,7 @@ function Innervate:Refresh()
     for index, slot in ipairs(self.slots) do
         local choice, button = choices[index], slot.button
         slot.name, slot.unit, slot.lastRead = choice and choice.name, choice and choice.unit, nil
+        slot.tree = choice and choice.tree
         button:SetSize(size, size)
         button.icon:SetTexture(icon or self.ICON)
         button.label:SetWidth(size + GAP)
@@ -346,7 +396,8 @@ function Innervate:CreateSlot(index)
         if not ns.db.showTooltip or not (slot.name or self.preview) then return end
         GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.spellName or SPELL.label)
-        GameTooltip:AddLine(slot.name and ("Click: cast on " .. slot.name) or "Nobody in your party uses mana", 0.85, 0.85, 0.85)
+        GameTooltip:AddLine(slot.name and ("Click: cast on " .. slot.name) or "Nobody in your party to cast it on", 0.85, 0.85, 0.85)
+        if slot.tree then GameTooltip:AddLine("Talents: " .. slot.tree:sub(1, 1) .. slot.tree:sub(2):lower(), 0.85, 0.85, 0.85) end
         if not ns.IsCombatLocked() then GameTooltip:AddLine("Drag: move", 0.85, 0.85, 0.85) end
         GameTooltip:Show()
     end)
@@ -356,7 +407,7 @@ end
 
 function Innervate:Create()
     if self.slots or not self:IsDruid() then return end
-    self.slots = {}
+    self.slots, self.trees = {}, {}
     for index in ipairs(UNITS) do self.slots[index] = self:CreateSlot(index) end
     self.slots[1].button:SetMovable(true)
 
@@ -385,28 +436,44 @@ function Innervate:Create()
         self:Update()
     end)
     self:Refresh()
+    -- Nothing fires when someone comes close enough to inspect, so keep asking
+    -- while there's a tree to learn. Each answer refreshes the icons.
+    if ns.TARGET == "Camelot" and C_Timer and C_Timer.NewTicker then
+        C_Timer.NewTicker(TALENT_CHECK, function()
+            if ns.db.innervate and self:Spell() and not ns.IsCombatLocked() then self:Candidates() end
+        end)
+    end
 end
 
 -- ── Settings ───────────────────────────────────────────────────────────────
 
 local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateIdle", "innervateSize",
-    "innervateShowName", "innervateEveryone", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
+    "innervateShowName", "innervateEveryone", "innervateTalents", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
 
 function Innervate:BuildOptions(panel, y)
     local UI = ns.HammerCore.UI
     local function get(key) return function() return ns.db[key] end end
     local function set(key) return function(value) ns.db[key] = value; self:Refresh() end end
+    local forever = ns.TARGET == "Camelot"
     local function percent(value) return value .. "%" end
     _, y = UI.Header(panel, "Innervate", y, self.ICON)
-    _, y = UI.Check(panel, "Offer Innervate", "Brighten an icon when a party member runs low on mana, in and out of combat.", y,
+    _, y = UI.Check(panel, "Offer Innervate", forever and "Brighten an icon when a party member runs low on mana, in and out of combat."
+        or "Brighten an icon when a healer in your party runs low on mana, in and out of combat.", y,
         get("innervate"), function(value)
             ns.db.innervate = value
             self:SetPreview(ns.HammerCore.Settings:IsShown())
         end)
-    _, y = UI.Check(panel, "Watch everyone", "One icon for each party member who uses mana. Turn this off to watch your first choice only.", y,
+    _, y = UI.Check(panel, "Watch everyone", (forever and "One icon for each party member who uses mana." or "One icon for each healer in your party.")
+        .. " Turn this off to watch your first choice only.", y,
         get("innervateEveryone"), set("innervateEveryone"))
-    _, y = UI.DynamicDropdown(panel, "First choice", "Gets the first icon and the Innervate key. Automatic picks a healer, then the class that relies on mana most, and takes over when the player you pick isn't in your party.", y,
+    _, y = UI.DynamicDropdown(panel, "First choice", "Gets the first icon and the Innervate key. "
+        .. (forever and "Automatic puts healers first, then casters, then everyone else with mana. It" or "Automatic puts assigned healers first. It")
+        .. " takes over when the player you pick isn't in your party.", y,
         function() return self:TargetChoices() end, get("innervateTarget"), set("innervateTarget"))
+    if forever then
+        _, y = UI.Check(panel, "Check talents", "Inspect nearby priests, druids, shamans and paladins out of combat, so healers and casters come before melee.", y,
+            get("innervateTalents"), set("innervateTalents"))
+    end
     _, y = UI.Slider(panel, "Offer below", "How low their mana gets before the icon brightens.", y, 5, 90, 5,
         get("innervatePercent"), set("innervatePercent"), percent)
     _, y = UI.Slider(panel, "Faded icon", "How visible the icon is until it's needed. Clicking it casts even while faded, so 0% leaves an invisible button there.", y, 0, 60, 5,

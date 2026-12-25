@@ -149,7 +149,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     state.combat = false
 
     -- Who gets picked.
-    state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Smash", class = "WARRIOR" },
+    state.party = { party1 = { name = "Zap", class = forever and "MAGE" or "EVOKER" }, party2 = { name = "Smash", class = "WARRIOR" },
         party3 = { name = "Astre", class = "DRUID" }, party4 = { name = "Holy", realm = "Far", class = "PALADIN", role = "HEALER" } }
     fire(I, "PLAYER_REGEN_ENABLED")
     equal(first.name, "Holy-Far", "healer first, with realm")
@@ -166,7 +166,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     ns.db.innervateTarget = "AUTO"
 
     -- A mage and a boomkin, both low: an icon each, lit on their own mana.
-    state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Smash", class = "WARRIOR" },
+    state.party = { party1 = { name = "Zap", class = forever and "MAGE" or "EVOKER" }, party2 = { name = "Smash", class = "WARRIOR" },
         party3 = { name = "Astre", class = "DRUID" } }
     I:Refresh()
     local second = I.slots[2]
@@ -241,5 +241,77 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     ns = load(toc, { innervatePercent = 400, innervateIdle = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
     equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateIdle, 20, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
     equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervateGrow, "RIGHT", "default direction"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
+end
+-- Forever: every mana class, ordered by talents once they're known.
+do
+    local ns, I = load("Buffsmith_Camelot.toc")
+    local function order()
+        local names = {}
+        for _, candidate in ipairs(I:Candidates()) do names[#names + 1] = candidate.name end
+        return table.concat(names, " ")
+    end
+    local tree = {}
+    local asked = {}
+    ns.Talents.Get = function(_, unit) asked[unit] = true; return tree[unit] end
+    state.party = { party1 = { name = "Hunter", class = "HUNTER" }, party2 = { name = "Lock", class = "WARLOCK" },
+        party3 = { name = "Mage", class = "MAGE" }, party4 = { name = "Astre", class = "DRUID" } }
+    equal(order(), "Astre Mage Lock Hunter", "class order, hunters included")
+    equal(asked.party4, true, "druids are checked"); equal(asked.party3, nil, "mages needn't be")
+    tree.party4 = "FERAL"
+    equal(order(), "Mage Lock Hunter Astre", "a feral druid drops below the mage")
+    tree.party4 = nil
+    equal(order(), "Mage Lock Hunter Astre", "and stays put once out of inspect range")
+    ns.db.innervateTalents = false
+    equal(order(), "Astre Mage Lock Hunter", "talent checks are optional")
+    ns.db.innervateTalents = true
+    I.trees = {}
+    state.party = { party1 = { name = "Ret", class = "PALADIN" }, party2 = { name = "Tree", class = "DRUID" },
+        party3 = { name = "Shadow", class = "PRIEST" }, party4 = { name = "Enh", class = "SHAMAN" } }
+    tree = { party1 = "RETRIBUTION", party2 = "RESTORATION", party3 = "SHADOW", party4 = "ENHANCEMENT" }
+    equal(order(), "Tree Shadow Enh Ret", "healers, casters, then melee")
+    state.party.party1.role = "HEALER"
+    equal(order(), "Ret Tree Shadow Enh", "an assigned healer beats talents")
+    state.party.party1 = { name = "Smash", class = "WARRIOR" }
+    equal(order(), "Tree Shadow Enh", "warriors never")
+    equal(ns.HammerCore.Settings:Focus("Buffs", "Check talents", "Innervate") and true, true, "talent switch searchable")
+end
+-- Retail's Innervate only takes on healers.
+do
+    local ns, I = load("Buffsmith.toc")
+    state.party = { party1 = { name = "Mage", class = "MAGE", role = "DAMAGER" }, party2 = { name = "Boomy", class = "DRUID", role = "DAMAGER" },
+        party3 = { name = "Mist", class = "MONK", role = "HEALER" }, party4 = { name = "Unset", class = "PRIEST" } }
+    local found = I:Candidates()
+    equal(#found, 2, "no damage dealers on Retail")
+    equal(found[1].name, "Mist", "assigned healer"); equal(found[2].name, "Unset", "might be healing")
+end
+-- The reader itself, through a real inspection.
+do
+    local ns, I = load("Buffsmith_Camelot.toc")
+    local ready, sent = nil, 0
+    local create = CreateFrame
+    CreateFrame = function(...) local frame = create(...); if select("#", ...) == 1 then
+        local set = frame.SetScript
+        frame.SetScript = function(self, script, fn) if script == "OnEvent" then ready = fn end; return set(self, script, fn) end
+    end return frame end
+    CanInspect, CheckInteractDistance = function() return true end, function() return true end
+    NotifyInspect = function() sent = sent + 1 end
+    hooksecurefunc = function() end
+    C_Timer.After = function(_, fn) if sent == 0 then fn() end end
+    Constants = { TraitConsts = { INSPECT_TRAIT_CONFIG_ID = 1 } }
+    Enum.TraitCurrencyFlag = { UseClassIcon = 1, UseSpecIcon = 2 }
+    bit = { band = function() return 1 end }
+    -- Trees come back out of order, so the skill line has to decide.
+    local lines, spent = { 374, 375, 373 }, { 5, 31, 0 }
+    C_Traits = { HasValidInspectData = function() return true end, GetConfigInfo = function() return { treeIDs = { 9 } } end,
+        GetGroupDisplayInfoByTreeID = function() local out = {}
+            for i, line in ipairs(lines) do out[i] = { groupID = i, skillLineID = line } end return out end,
+        GetGroupCurrencyInfo = function(_, groups) return { { currencyInfos = { { spent = spent[groups[1]] } } } } end,
+        GetTraitCurrencyInfo = function() return 1 end }
+    state.party = { party1 = { name = "Mage", class = "MAGE" }, party2 = { name = "Zapzap", class = "SHAMAN" } }
+    I:Refresh()
+    equal(sent, 1, "one inspection, for the shaman")
+    ready(nil, "INSPECT_READY", "guid-party2")
+    equal(I.slots[2].name, "Zapzap", "elemental sits with the casters")
+    equal(I.slots[2].tree, "ELEMENTAL", "read by skill line, and shown without another event")
 end
 io.write("innervate: arming, combat look, target choice, settings and bindings passed on both clients\n")

@@ -183,7 +183,7 @@ C_Traits = {
     end,
     GetTraitCurrencyInfo = function() return 5 end,
 }
-assert(loadfile('Features/DruidTalents.lua'))('Buffsmith', ns)
+assert(loadfile('Features/Talents.lua'))('Buffsmith', ns)
 local function runDue()
     for _, timer in ipairs(timers) do
         if timer.callback and now >= timer.at then

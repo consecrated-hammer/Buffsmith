@@ -76,7 +76,9 @@ function B:Order(key, known)
 end
 
 local function druidBuild(unit)
-    local tree = ns.DruidTalents and ns.DruidTalents:Get(unit)
+    local config = B:Config()
+    if not ns.Talents or config.druidTalents ~= true or config.automatic == false or not B:Enabled() then return nil end
+    local tree = ns.Talents:Get(unit)
     if tree ~= "FERAL" then return tree end
     local role = UnitGroupRolesAssigned and ns.Plain(UnitGroupRolesAssigned(unit))
     if role == "HEALER" then return "RESTORATION" end

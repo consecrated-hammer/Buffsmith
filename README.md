@@ -43,11 +43,13 @@ Buffsmith shows the self-buffs, party buffs and consumables you're missing as a 
   page. The reminder uses the normal bar and Next buff key, with the same combat,
   death, flight-path, rested-area and meal rules.
 - **Innervate prompt.** Druids get a separate icon for each party member who
-  uses mana. It lights up when they run low, in combat too. Clicking one leaves
-  cat or bear form first, and a key casts on your first choice: a healer, then
-  the class that relies on mana most, or whoever you pick under **Buffs >
-  Innervate**. WoW hides party mana from addons, so Buffsmith can't tell who is
-  lowest or ignore an early click. Starts on for Forever, off for Retail.
+  uses mana, or each healer on Retail, where Innervate only works on healers.
+  It lights up when they run low, in combat too. Clicking one leaves cat or
+  bear form first, and a key casts on your first choice. Healers come first,
+  then casters, then everyone else with mana, or pick someone under **Buffs >
+  Innervate**. On Forever it inspects nearby party members out of combat to see
+  their talents. WoW hides party mana from addons, so Buffsmith can't tell who
+  is lowest or ignore an early click. Starts on for Forever, off for Retail.
 - **Tracking.** Find Herbs, Find Minerals and other tracking spells can sit on the bar until you turn them on. Gathering tracking starts ticked, class and racial tracking start off.
 - **One key for the lot.** Bind **Next buff key** in the game's key bindings and press it to work down the bar one missing buff at a time.
 - **Optional thank-you.** Buffsmith can whisper, say, post in party or emote a thanks when someone buffs you. It's off by default.

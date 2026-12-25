@@ -27,7 +27,7 @@ Data\ConsumableItems_Retail.lua
 Data\ConsumableItems_Forever.lua
 Features\Inventory.lua
 Features\Actions.lua
-Features\DruidTalents.lua
+Features\Talents.lua
 Features\Blessings.lua
 Features\ClassBuffs.lua
 Features\Innervate.lua

@@ -1,36 +1,53 @@
 local addonName, ns = ...
 
-local DruidTalents = {}
-ns.DruidTalents = DruidTalents
+-- Which talent tree a nearby player has put the most points in, read by
+-- inspecting them out of combat, one at a time. Forever only: Retail has no
+-- trees to count.
+
+local Talents = {}
+ns.Talents = Talents
 
 local INSPECT_INTERVAL, INSPECT_TIMEOUT = 2, 4
 local REFRESH_INTERVAL, RETRY_INTERVAL, CACHE_LIFETIME = 60, 30, 180
-local trees = { "BALANCE", "FERAL", "RESTORATION" }
+-- In talent pane order, with the skill line each tree belongs to.
+local trees = {
+    DRUID = { "BALANCE", "FERAL", "RESTORATION" },
+    PRIEST = { "DISCIPLINE", "HOLY", "SHADOW" },
+    SHAMAN = { "ELEMENTAL", "ENHANCEMENT", "RESTORATION" },
+    PALADIN = { "HOLY", "PROTECTION", "RETRIBUTION" },
+}
+local skillLines = {
+    DRUID = { [574] = "BALANCE", [134] = "FERAL", [573] = "RESTORATION" },
+    PRIEST = { [613] = "DISCIPLINE", [56] = "HOLY", [78] = "SHADOW" },
+    SHAMAN = { [375] = "ELEMENTAL", [373] = "ENHANCEMENT", [374] = "RESTORATION" },
+    PALADIN = { [594] = "HOLY", [267] = "PROTECTION", [184] = "RETRIBUTION" },
+}
 local cache, pending, frame = {}, nil, nil
 local nextInspect, sending = 0, false
 
-local function enabled()
-    local config = ns.db and ns.db.blessings
-    return config and config.druidTalents == true and config.automatic ~= false
-        and ns.Blessings:Enabled()
-end
-
 local function guidFor(unit)
     local _, class = UnitClass(unit)
-    if ns.Plain(class) ~= "DRUID" then return nil end
-    return ns.Plain(UnitGUID(unit))
+    class = ns.Plain(class)
+    if type(class) ~= "string" or not trees[class] then return nil end
+    return ns.Plain(UnitGUID(unit)), class
 end
 
-local function dominantTree()
+-- The player may be reading someone's gear or talents, which share the data.
+local function playerInspecting()
+    if InspectFrame and InspectFrame:IsShown() then return true end
+    return PlayerSpellsFrame and PlayerSpellsFrame.IsInspecting and PlayerSpellsFrame:IsShown()
+        and PlayerSpellsFrame:IsInspecting()
+end
+
+local function dominantTree(class)
     if not C_Traits.HasValidInspectData() then return nil end
     local configID = Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
     local config = C_Traits.GetConfigInfo(configID)
     local treeID = config and config.treeIDs and config.treeIDs[1]
     if not treeID then return nil end
     local groups = C_Traits.GetGroupDisplayInfoByTreeID(treeID)
-    if type(groups) ~= "table" or #groups ~= #trees then return nil end
+    if type(groups) ~= "table" or #groups ~= #trees[class] then return nil end
 
-    -- Forever's Druid specialization groups are in talent pane order.
     local iconFlags = Enum.TraitCurrencyFlag.UseClassIcon + Enum.TraitCurrencyFlag.UseSpecIcon
     local highest, best = 0, nil
     for index, group in ipairs(groups) do
@@ -43,7 +60,7 @@ local function dominantTree()
             if bit.band(flags, iconFlags) == 0 then return nil end
         end
         if spent > highest then
-            highest, best = spent, trees[index]
+            highest, best = spent, skillLines[class][group.skillLineID] or trees[class][index]
         elseif spent == highest then
             best = nil
         end
@@ -62,6 +79,7 @@ local function finish(request, tree, inspected)
         tree = tree, validUntil = validUntil, refreshAt = now + (inspected and REFRESH_INTERVAL or RETRY_INTERVAL),
     }
     ns.RefreshAll()
+    if ns.Innervate then ns.Innervate:Refresh() end
 end
 
 local function initInspect()
@@ -70,9 +88,9 @@ local function initInspect()
     frame:SetScript("OnEvent", function(_, _, guid)
         local request = pending
         if not request or not request.sent or request.guid ~= ns.Plain(guid) then return end
-        if not enabled() or ns.IsCombatLocked() then pending = nil; return end
+        if ns.IsCombatLocked() then pending = nil; return end
         if guidFor(request.unit) ~= request.guid then pending = nil; ns.RefreshAll(); return end
-        local ok, tree, inspected = pcall(dominantTree)
+        local ok, tree, inspected = pcall(dominantTree, request.class)
         finish(request, ok and tree or nil, ok and inspected)
     end)
     hooksecurefunc("NotifyInspect", function()
@@ -88,14 +106,16 @@ local function initInspect()
     end)
 end
 
-function DruidTalents:Get(unit)
-    if not enabled() or ns.IsCombatLocked() then return nil end
+-- The tree, or nil while it isn't known. Asking starts an inspection when one
+-- is due, and both features refresh when it lands.
+function Talents:Get(unit)
+    if ns.TARGET == "Mainline" or ns.IsCombatLocked() then return nil end
     if not (C_Traits and C_Traits.HasValidInspectData and C_Traits.GetConfigInfo
         and C_Traits.GetGroupDisplayInfoByTreeID and C_Traits.GetGroupCurrencyInfo and C_Traits.GetTraitCurrencyInfo
         and Enum and Enum.TraitCurrencyFlag and bit
         and Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
         and NotifyInspect and CanInspect and CheckInteractDistance and hooksecurefunc) then return nil end
-    local guid = guidFor(unit)
+    local guid, class = guidFor(unit)
     if type(guid) ~= "string" then return nil end
     local now = GetTime()
     local result = cache[guid]
@@ -109,13 +129,13 @@ function DruidTalents:Get(unit)
     for oldGUID, old in pairs(cache) do
         if oldGUID ~= guid and old.validUntil <= now then cache[oldGUID] = nil end
     end
-    local request = { guid = guid, unit = unit }
+    local request = { guid = guid, unit = unit, class = class }
     pending = request
     local function send()
-        if not enabled() or ns.IsCombatLocked() then pending = nil; return end
+        if ns.IsCombatLocked() then pending = nil; return end
         if guidFor(unit) ~= guid or ns.Plain(CanInspect(unit)) ~= true
             or ns.Plain(CheckInteractDistance(unit, 1)) ~= true
-            or (InspectFrame and InspectFrame:IsShown()) then
+            or playerInspecting() then
             finish(request)
             return
         end
