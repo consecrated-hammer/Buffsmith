@@ -7,6 +7,9 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Prayers answered.** On Forever, Prayer of Fortitude, Gift of the Wild, Arcane Brilliance, Prayer of Shadow Protection and the Greater Blessings now count as the buffs they are. No more nagging a priest who just did the whole group.
+- **Demon Skin grew up.** Warlocks on Forever are offered Demon Armor once they learn it, and Fel Armor and Commanding Shout work in every language.
+
 ## [1.18.1] - 2026-12-23
 
 - **Freshly stamped.** Buffsmith is ready for Retail 12.1.7, so WoW stops calling it out of date. If only food buffs lasted this long.

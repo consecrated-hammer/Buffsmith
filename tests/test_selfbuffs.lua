@@ -6,7 +6,9 @@ local SPELL_NAMES = {
     [1038] = "Salvation", [25895] = "Mass Salvation",
     [465] = "Devotion Aura", [19740] = "Blessing of Might", [19838] = "Blessing of Might",
     [20217] = "Blessing of Kings", [19742] = "Blessing of Wisdom",
-    [687] = "Demon Skin", [28176] = "Fel Armor", [324] = "Lightning Shield", [52127] = "Water Shield",
+    [687] = "Demon Skin", [706] = "Demon Armor", [1086] = "Demon Armor", [403619] = "Fel Armor", [324] = "Lightning Shield", [52127] = "Water Shield",
+    [408510] = "Water Shield", [403215] = "Commanding Shout",
+    [1126] = "Mark of the Wild", [1459] = "Arcane Intellect", [1243] = "Power Word: Fortitude", [976] = "Shadow Protection",
 }
 
 -- World state each scenario rewrites.
@@ -550,3 +552,58 @@ for _, client in ipairs({ "Camelot", "Mainline" }) do
     equal(offered("partypet1"), false, client .. ": pet option controls party pets")
 end
 print("pet target tests passed")
+
+-- Demon Skin grows into Demon Armor, so the best learned one is offered and
+-- either one being active counts. The saved choice stays under 687.
+do
+    playerClass, book, knownIDs = "WARLOCK", nil, { [687] = true }
+    local skin = load("Camelot").KnownSelfBuffs()[1]
+    equal(skin.name, "Demon Skin", "a new warlock is offered Demon Skin")
+    book = { { itemType = 1, spellID = 687 }, { itemType = 1, spellID = 706 }, { itemType = 1, spellID = 1086 } }
+    knownIDs = {}
+    local armor = load("Camelot").KnownSelfBuffs()
+    equal(#armor, 1, "one armor is offered")
+    equal(armor[1].name, "Demon Armor", "Demon Armor replaces Demon Skin once learned")
+    equal(armor[1].castID, 1086, "the best learned rank is used")
+    equal(armor[1].spellID, 687, "the saved choice keeps its key")
+end
+
+-- Forever's own IDs, with no help from the English name fallback.
+do
+    for id, class in pairs({ [403619] = "WARLOCK", [403215] = "WARRIOR", [408510] = "SHAMAN" }) do
+        playerClass, book, knownIDs = class, nil, { [id] = true }
+        local entries = load("Camelot").KnownSelfBuffs()
+        equal(#entries, 1, class .. " is offered " .. SPELL_NAMES[id])
+        equal(entries[1].castID, id, SPELL_NAMES[id] .. " resolves by ID")
+    end
+end
+
+-- The group version of a buff counts as the buff, for the player, the party
+-- reminders and thanks alike.
+do
+    local groupVersions = {
+        DRUID = { [1126] = { 21849, 21850 } }, MAGE = { [1459] = { 23028 } },
+        PRIEST = { [1243] = { 21562, 21564 }, [976] = { 27683 } },
+        PALADIN = { [19740] = { 25782, 25916 }, [19742] = { 25894, 25918 }, [20217] = { 25898 } },
+    }
+    local function covers(entry, id)
+        for _, auraID in ipairs(entry.auraIDs or {}) do if auraID == id then return true end end
+        return false
+    end
+    for class, spells in pairs(groupVersions) do
+        playerClass, book, knownIDs = class, nil, {}
+        for base in pairs(spells) do knownIDs[base] = true end
+        local ns, checked = load("Camelot"), 0
+        for _, list in ipairs({ ns.KnownSelfBuffCandidates(), ns.PARTY_BUFFS[class] }) do
+            for _, entry in ipairs(list) do
+                for _, id in ipairs(spells[entry.spellID] or {}) do
+                    equal(covers(entry, id), true, class .. " " .. entry.spellID .. " is covered by " .. id)
+                    equal(covers(entry, entry.spellID), true, class .. " " .. entry.spellID .. " still counts itself")
+                    checked = checked + 1
+                end
+            end
+        end
+        assert(checked > 0, class .. " group versions were checked")
+    end
+end
+print("Forever spell list tests passed")

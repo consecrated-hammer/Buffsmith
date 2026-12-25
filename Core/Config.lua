@@ -113,6 +113,18 @@ function ns.InitConfig()
     if type(BuffsmithDB.buffDurations) ~= "table" then BuffsmithDB.buffDurations = {} end
     if type(BuffsmithDB.reminderPercent.buffBySpell) ~= "table" then BuffsmithDB.reminderPercent.buffBySpell = {} end
     if type(BuffsmithDB.reminderPercent.item) ~= "table" then BuffsmithDB.reminderPercent.item = {} end
+    -- These were saved under IDs Forever doesn't have. Move the choices to
+    -- the IDs it does: Fel Armor, then Commanding Shout.
+    for old, new in pairs({ [28176] = 403619, [469] = 403215 }) do
+        for _, saved in ipairs({ BuffsmithDB.excludedBuffs, BuffsmithDB.ignoredBuffs,
+            BuffsmithDB.buffDurations, BuffsmithDB.reminderPercent.buffBySpell }) do
+            if saved[new] == nil then saved[new] = saved[old] end
+            saved[old] = nil
+        end
+        for _, spec in pairs(BuffsmithDB.preferred) do
+            if type(spec) == "table" and spec["warlock-armor"] == old then spec["warlock-armor"] = new end
+        end
+    end
     -- showPalette and the Never visibility mode were two switches for one
     -- outcome. The saved value folds into the mode and stops being read.
     if BuffsmithDB.showPalette == false then BuffsmithDB.visibilityMode = "NEVER" end

@@ -134,3 +134,13 @@ assert(ns.db.warnOffscreen == false, "off-screen opt-out survives reload")
 BuffsmithDB = { warnOffscreen = "false" }
 ns.InitConfig()
 assert(ns.db.warnOffscreen == true, "malformed off-screen preference defaults on")
+
+BuffsmithDB = { excludedBuffs = { [28176] = true, [469] = false }, buffDurations = { [469] = 120 },
+    preferred = { ["1"] = { ["warlock-armor"] = 28176 } } }
+ns.InitConfig()
+equal(BuffsmithDB.excludedBuffs[403619], true, "a Fel Armor choice moves to Forever's ID")
+equal(BuffsmithDB.excludedBuffs[28176], nil, "the old Fel Armor ID is cleared")
+equal(BuffsmithDB.excludedBuffs[403215], false, "an explicit on choice survives the move")
+equal(BuffsmithDB.buffDurations[403215], 120, "a learned duration moves too")
+equal(BuffsmithDB.preferred["1"]["warlock-armor"], 403619, "the preferred armor moves")
+print("renamed spell choices test passed")

@@ -6,7 +6,9 @@ local addonName, ns = ...
 --   ids      optional ascending rank family; the highest known member is the
 --            resolved rank.  Defaults to { spellID }.
 --   auraIDs  applied aura IDs; defaults to the rank family.  Ranked Forever
---            auras also match by the resolved spell name.
+--            auras also match by the resolved spell name.  Group versions
+--            (Prayer of Fortitude for Fortitude) have their own names, so
+--            every rank of those is listed here.
 --   group    mutually exclusive family: one active member satisfies the whole
 --            group, and only the first known, non-excluded member is offered.
 --   target   the effect is safe to cast on friendly players and pets.
@@ -15,7 +17,7 @@ local addonName, ns = ...
 ns.SELF_BUFFS = {
     DRUID = {
         { spellID = 1126, auraID = 1126,
-            auraIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990, 48469 },
+            auraIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990, 48469, 21849, 21850 },
             label = "Mark of the Wild", target = true },
         { spellID = 467, auraID = 467, label = "Thorns", target = true },
     },
@@ -28,7 +30,9 @@ ns.SELF_BUFFS = {
         { spellID = 20043, auraID = 20043, label = "Aspect of the Wild", permanent = true, group = "hunter-aspect" },
     },
     MAGE = {
-        { spellID = 1459, auraID = 1459, label = "Arcane Intellect", target = true },
+        { spellID = 1459, auraID = 1459,
+            auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 },
+            label = "Arcane Intellect", target = true },
         { spellID = 7302, auraID = 7302, label = "Ice Armor", permanent = true },
     },
     PALADIN = {
@@ -45,27 +49,38 @@ ns.SELF_BUFFS = {
         -- A paladin maintains one of their own blessings per target.  Rank
         -- IDs above rank 1 are unverified on Forever, so the spellbook name
         -- resolves the learned rank there instead of an assumed list.
-        { spellID = 19740, auraID = 19740, label = "Blessing of Might", target = true, group = "paladin-blessing" },
-        { spellID = 20217, auraID = 20217, label = "Blessing of Kings", target = true, group = "paladin-blessing" },
-        { spellID = 19742, auraID = 19742, label = "Blessing of Wisdom", target = true, group = "paladin-blessing" },
+        { spellID = 19740, auraID = 19740,
+            auraIDs = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 25782, 25916 },
+            label = "Blessing of Might", target = true, group = "paladin-blessing" },
+        { spellID = 20217, auraID = 20217,
+            auraIDs = { 20217, 25898 },
+            label = "Blessing of Kings", target = true, group = "paladin-blessing" },
+        { spellID = 19742, auraID = 19742,
+            auraIDs = { 19742, 19850, 19852, 19853, 19854, 25290, 25894, 25918 },
+            label = "Blessing of Wisdom", target = true, group = "paladin-blessing" },
         { spellID = 25780, auraID = 25780, label = "Righteous Fury", defaultOff = true },
     },
     PRIEST = {
-        { spellID = 1243, auraID = 1243, label = "Power Word: Fortitude", target = true },
+        { spellID = 1243, auraID = 1243,
+            auraIDs = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 },
+            label = "Power Word: Fortitude", target = true },
         { spellID = 588, auraID = 588, label = "Inner Fire" },
-        { spellID = 976, auraID = 976, label = "Shadow Protection", target = true },
+        { spellID = 976, auraID = 976,
+            auraIDs = { 976, 10957, 10958, 27683 },
+            label = "Shadow Protection", target = true },
     },
     SHAMAN = {
         { spellID = 324, auraID = 324, label = "Lightning Shield", group = "shaman-shield" },
-        { spellID = 52127, auraID = 52127, label = "Water Shield", group = "shaman-shield" },
+        { spellID = 52127, ids = { 52127, 408510 }, auraID = 52127, label = "Water Shield", group = "shaman-shield" },
     },
     WARLOCK = {
-        { spellID = 687, auraID = 687, label = "Demon Armor", permanent = true, group = "warlock-armor" },
-        { spellID = 28176, auraID = 28176, label = "Fel Armor", permanent = true, group = "warlock-armor" },
+        -- Demon Skin (687, 696) becomes Demon Armor at its third rank.
+        { spellID = 687, ids = { 687, 696, 706, 1086, 11733, 11734, 11735 }, auraID = 687, label = "Demon Armor", permanent = true, group = "warlock-armor" },
+        { spellID = 403619, auraID = 403619, label = "Fel Armor", permanent = true, group = "warlock-armor" },
     },
     WARRIOR = {
         { spellID = 6673, auraID = 6673, label = "Battle Shout" },
-        { spellID = 469, auraID = 469, label = "Commanding Shout" },
+        { spellID = 403215, auraID = 403215, label = "Commanding Shout" },
     },
 }
 
