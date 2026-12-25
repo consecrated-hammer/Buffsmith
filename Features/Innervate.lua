@@ -528,7 +528,7 @@ function Innervate:BuildOptions(panel, y)
         .. " takes over when the player you pick isn't in your party.", y,
         function() return self:TargetChoices() end, get("innervateTarget"), set("innervateTarget"))
     if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("CheckMark") then
-        _, y = UI.Check(panel, "Choose in CheckMark", "When CheckMark asks you to mark the party, pick who gets Innervate first in the same window.", y,
+        _, y = UI.Check(panel, "Choose in CheckMark", "When CheckMark asks you to mark the party, pick who gets Innervate first in the same window. It stays open until you pick or close it.", y,
             get("innervateCheckMark"), set("innervateCheckMark"))
     end
     if forever then
