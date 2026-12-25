@@ -97,6 +97,10 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.18.2", date = "2026-12-25", items = {
+        { title = "Prayers answered", text = "Prayer of Fortitude, Gift of the Wild and other group buffs now count as the buffs they are. No more nagging a priest who just did the whole group.", client = "forever", kind = "fix" },
+        { title = "Demon Skin grew up", text = "Warlocks are offered Demon Armor once they learn it, and Fel Armor and Commanding Shout work in every language.", client = "forever", kind = "fix" },
+    } },
     { version = "1.18.1", date = "2026-12-23", items = {
         { title = "Freshly stamped", text = "Buffsmith is ready for Retail 12.1.7, so WoW stops calling it out of date. If only food buffs lasted this long.", client = "retail", kind = "improved" },
     } },
