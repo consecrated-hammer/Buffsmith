@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-25
+
 - **Snacks without borders.** Buffsmith now recognises food, flasks, scrolls, oils, poisons and fishing gear in every language, not just English. Guten Appetit.
 - **Everything in its place.** On Retail, phials now sit with flasks. Longer elixirs such as Mageblood show under Other buffs, while drums and short combat potions stay off the bar.
 - **Pick your poison.** On Forever, Numbing and Atrophic Poison are recognised.
