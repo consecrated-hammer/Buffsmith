@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Mana from heaven, or at least from a cat.** Druids get an Innervate icon that lights up when a party member runs low on mana, even mid-fight. Click it or give it a key, and it drops cat or bear form for you. Choose who to watch and how low is low under **Buffs > Innervate**. It starts on for Forever and off for Retail.
+
 ## [1.18.3] - 2026-12-25
 
 - **Snacks without borders.** Buffsmith now recognises food, flasks, scrolls, oils, poisons and fishing gear in every language, not just English. Guten Appetit.

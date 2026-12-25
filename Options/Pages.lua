@@ -678,6 +678,10 @@ if ns.ClassBuffs then
     end
 end
 
+if ns.Innervate:IsDruid() then
+    table.insert(buffTabs, 2, { name = "Innervate", columns = 2, build = function(panel, y) return ns.Innervate:BuildOptions(panel, y) end })
+end
+
 HC.Settings:NewPage({ name = "Buffs", description = "Choose reminders, recipients and tracking.",
     headerAction = PREVIEW_ACTION, columns = 1, tabs = buffTabs })
 
@@ -853,29 +857,53 @@ local TRIGGER = {
     id = "trigger", name = "Next buff key", icon = "Interface\\AddOns\\Buffsmith\\Textures\\BuffsmithLogo",
     detail = "Uses the next icon on the bar.",
 }
+local BINDABLE = { TRIGGER }
+if ns.Innervate:IsDruid() then
+    BINDABLE[2] = { id = "innervate", name = "Innervate", icon = ns.Innervate.ICON, command = ns.Innervate.COMMAND,
+        detail = "Casts on the party member being watched. Works in combat." }
+end
 
 HC.Settings:NewPage({ name = "Key Bindings", columns = 1, description = "One key for your next missing buff." }, function(panel, y)
-    local function key()
-        local command = ns.Bindings:Command("trigger")
+    local function key(item)
+        local command = item.command or ns.Bindings:Command(item.id)
         return GetBindingKey and GetBindingKey(command) or nil
     end
     y = HC.Bindings.Page(panel, y, {
         inputs = { keys = true, mouse = true, wheel = true },
-        empty = "Not bound yet. Pick the Next buff key on the right.",
+        empty = #BINDABLE > 1 and "Nothing bound yet. Pick one on the right."
+            or "Not bound yet. Pick the Next buff key on the right.",
         poolHint = "Click it, then press a key, mouse button or wheel.",
-        pool = function() return { { title = "Buffsmith", items = { TRIGGER } } } end,
+        pool = function() return { { title = "Buffsmith", items = BINDABLE } } end,
         bound = function()
-            local bound = key()
-            if not bound then return {} end
-            return { { id = TRIGGER.id, name = TRIGGER.name, icon = TRIGGER.icon, key = bound } }
+            local bound = {}
+            for _, item in ipairs(BINDABLE) do
+                local current = key(item)
+                if current then
+                    bound[#bound + 1] = { id = item.id, name = item.name, icon = item.icon, command = item.command, key = current }
+                end
+            end
+            return bound
         end,
-        bind = function(_, pressed)
+        bind = function(item, pressed)
+            if item.command then
+                local ok, message, conflict = HC.Bindings.BindCommand(item.command, pressed)
+                return ok, message, conflict and function()
+                    return HC.Bindings.BindCommand(item.command, pressed, true)
+                end or nil
+            end
             local ok, result = ns.Bindings:Set("trigger", pressed)
             if not ok then return false, result end
             HC.Print("Next buff key bound to " .. HC.Bindings.Label(result) .. ".")
             return true
         end,
-        unbind = function()
+        unbind = function(id)
+            for _, item in ipairs(BINDABLE) do
+                if item.id == id and item.command then
+                    local ok, message = HC.Bindings.ClearCommand(item.command)
+                    if not ok and message then HC.Print(message) end
+                    return
+                end
+            end
             local ok, message = ns.Bindings:Clear("trigger")
             if not ok and message then HC.Print(message) end
         end,

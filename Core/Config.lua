@@ -47,6 +47,16 @@ ns.defaults = {
     blessings = { automatic = true, keepActive = true, druidTalents = false, druidAssignments = {}, orders = {} },
     classBuffs = {},
     displayRules = {},
+    -- Retail's Innervate mostly belongs to healers, so it starts off there.
+    innervate = ns.TARGET == "Camelot",
+    innervateTarget = "AUTO",
+    innervatePercent = 30,
+    innervateIdle = 20,
+    innervateSize = 48,
+    innervateShowName = true,
+    innervateCombatOnly = false,
+    innervateLeaveForm = true,
+    innervatePoint = { "CENTER", "CENTER", 120, -40 },
 }
 
 local function copyDefaults(destination, source)
@@ -192,6 +202,15 @@ function ns.InitConfig()
         BuffsmithDB.palettePoint = { "CENTER", "CENTER", 0, -120 }
         BuffsmithDB.paletteAnchorVersion = nil
     end
+    for _, key in ipairs({ "innervate", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
+        if type(BuffsmithDB[key]) ~= "boolean" then BuffsmithDB[key] = ns.defaults[key] end
+    end
+    for key, range in pairs({ innervatePercent = { 5, 90 }, innervateIdle = { 0, 60 }, innervateSize = { 24, 96 } }) do
+        local value = tonumber(BuffsmithDB[key]) or ns.defaults[key]
+        BuffsmithDB[key] = math.max(range[1], math.min(range[2], math.floor(value + 0.5)))
+    end
+    if type(BuffsmithDB.innervateTarget) ~= "string" or BuffsmithDB.innervateTarget == "" then BuffsmithDB.innervateTarget = "AUTO" end
+    if not validPoint(BuffsmithDB.innervatePoint) then BuffsmithDB.innervatePoint = copyDefaults({}, ns.defaults.innervatePoint) end
     if ns.DisplayRules then ns.DisplayRules:Initialize(BuffsmithDB, existing) end
     ns.db = BuffsmithDB
     return ns.db

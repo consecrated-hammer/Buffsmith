@@ -220,6 +220,13 @@ local function resolve(entry, book)
     return nil, "not known"
 end
 
+-- One spell outside the buff catalogue: the ID to cast, or nil if unlearned.
+function ns.KnownSpellID(entry)
+    return (resolve(entry, spellbook()))
+end
+
+ns.SpellNameAndIcon = spellInfo
+
 local function auraList(entry, castID)
     local ids, seen = {}, {}
     local function add(id)

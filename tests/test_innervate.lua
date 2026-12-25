@@ -1,0 +1,207 @@
+package.path = "./tests/hammercore/?.lua;" .. package.path
+local wow = require("wow")
+local function equal(actual, expected, label)
+    if actual ~= expected then error(label .. ": expected " .. tostring(expected) .. ", got " .. tostring(actual), 2) end
+end
+
+local SECRET = setmetatable({}, { __lt = function() error("compared a secret") end, __le = function() error("compared a secret") end })
+local state, drivers
+
+local function load(tocName, saved)
+    state = { class = "DRUID", known = true, combat = false, cooldown = { isActive = false }, party = {
+        party1 = { name = "Astre", class = "DRUID" } }, forms = { 5487, 768, 24858 }, flagged = {} }
+    drivers = {}
+    wow.Install({ Buffsmith = { Version = "1.0.0", ["X-Buffsmith-Target"] = tocName:find("Camelot") and "Camelot" or nil } })
+    local function member(unit) return state.party[unit] end
+    issecretvalue = function(value) return value == SECRET end
+    InCombatLockdown = function() return state.combat end
+    RegisterStateDriver = function(frame, _, rule) assert(not state.combat, "driver changed in combat"); drivers[frame] = rule end
+    UnregisterStateDriver = function(frame) assert(not state.combat, "driver changed in combat"); drivers[frame] = nil end
+    RegisterAttributeDriver, SecureHandlerWrapScript = function() end, function() end
+    GetSpecialization = function() return 1 end
+    UnitClass = function(unit)
+        if unit == "player" then return state.class, state.class end
+        local who = member(unit); if who then return who.class, who.class end
+    end
+    UnitName = function(unit)
+        if unit == "player" then return "Tester" end
+        local who = member(unit); if who then return who.name, who.realm end
+    end
+    UnitGUID = function(unit) return "guid-" .. tostring(unit) end
+    UnitExists = function(unit) return unit == "player" or member(unit) ~= nil end
+    UnitIsUnit = function(a, b) return a == b end
+    UnitIsPlayer = function() return true end
+    UnitIsPVP = function(unit) return state.flagged[unit] == true end
+    UnitIsPVPFreeForAll = function() return false end
+    UnitCanAssist = function() return true end
+    UnitIsDeadOrGhost = function(unit) return member(unit) and member(unit).dead or false end
+    UnitIsConnected = function(unit) return not (member(unit) and member(unit).offline) end
+    UnitGroupRolesAssigned = function(unit) return member(unit) and member(unit).role or "NONE" end
+    IsInGroup, IsInRaid, IsResting = function() return true end, function() return false end, function() return false end
+    IsShiftKeyDown = function() return false end
+    GetTime = function() return 100 end
+    GetBindingKey, GetBindingText = function(command) return state.bound and state.bound[command] end, function(key) return key end
+    SetBinding, SaveBindings, GetCurrentBindingSet = function() return true end, function() end, function() return 1 end
+    GetWeaponEnchantInfo = function() return false end
+    GetNumShapeshiftForms = function() return #state.forms end
+    GetShapeshiftFormInfo = function(index) return 1, false, true, state.forms[index] end
+    C_Timer = { After = function() end, NewTicker = function() return { Cancel = function() end } end }
+    C_Minimap = { GetNumTrackingTypes = function() return 0 end }
+    C_Container = { GetContainerNumSlots = function() return 0 end, GetContainerItemInfo = function() end }
+    C_UnitAuras = { GetAuraDataByIndex = function() end, GetUnitAuraBySpellID = function() end }
+    C_Spell = { GetSpellInfo = function(id) return { name = id == 29166 and "Anregen" or "Spell " .. id, iconID = 1 } end,
+        GetSpellCooldown = function() return state.cooldown end,
+        IsSpellInRange = function() return state.inRange end }
+    C_SpellBook = { IsSpellKnown = function(id) return id == 29166 and state.known end }
+    Enum = { SpellBookSpellBank = { Player = 0 }, PowerType = { Mana = 0 }, LuaCurveType = { Step = 1 } }
+    C_CurveUtil = { CreateCurve = function()
+        return { points = {}, SetType = function() end, AddPoint = function(self, x, y) self.points[#self.points + 1] = { x, y } end }
+    end }
+    UnitPowerPercent = function(unit, power, unmodified, curve)
+        if state.readFails then error("restricted") end
+        equal(power, 0, "reads mana, not energy"); equal(unmodified, false, "modified mana")
+        state.readUnit, state.curve = unit, curve
+        return SECRET
+    end
+    C_ChatInfo, EmoteList, TextEmoteSpeechList = {}, {}, {}
+    WOW_PROJECT_ID, WOW_PROJECT_MAINLINE, NUM_BAG_SLOTS = 1, 1, 4
+    BuffsmithDB = saved
+    local ns = {}
+    for line in io.lines(tocName) do
+        local entry = line:gsub("\r", ""):gsub("\\", "/")
+        if entry:match("%.xml$") then wow.LoadHammerCore(entry:match("^(.*)/[^/]+$"), "Buffsmith", ns)
+        elseif entry:match("%.lua$") then assert(loadfile(entry))("Buffsmith", ns) end
+    end
+    local events = _G.BuffsmithEventFrame
+    events.scripts.OnEvent(events, "ADDON_LOADED", "Buffsmith")
+    events.scripts.OnEvent(events, "PLAYER_LOGIN")
+    return ns, ns.Innervate
+end
+local function fire(I, event) I.events.scripts.OnEvent(I.events, event) end
+
+for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
+    local forever = toc:find("Camelot") ~= nil
+    local ns, I = load(toc)
+    equal(ns.db.innervate, forever, "on for Forever, off for Retail")
+    ns.db.innervate = true
+    I:Refresh()
+    local button = I.button
+
+    -- Armed on Astre, by name, leaving only forms that can't cast it.
+    equal(button:GetAttribute("type1"), "macro", "armed")
+    equal(button:GetAttribute("macrotext1"),
+        "/cancelform [@Astre,help,nodead,form:1/2]\n/cast [@Astre,help,nodead] Anregen", "localised macro spares moonkin")
+    equal(drivers[button], "[@player,dead] hide; show", "shown in and out of combat")
+    equal(button.visual.alpha, SECRET, "secret mana goes straight to the icon")
+    local idle, low = 0.2, 1
+    equal(state.curve.points[1][2], low, "bright when empty")
+    equal(state.curve.points[2][2], low, "bright just under the threshold")
+    equal(state.curve.points[3][1], 0.3, "default threshold")
+    equal(state.curve.points[3][2], idle, "faint at the threshold")
+
+    -- In combat: look only, and secure state stays put.
+    local macro = button:GetAttribute("macrotext1")
+    fire(I, "PLAYER_REGEN_DISABLED")
+    state.combat = true
+    local setAttribute = button.SetAttribute
+    button.SetAttribute = function() error("secure change in combat") end
+    button.visual.alpha = nil
+    local grey
+    button.icon.SetDesaturated = function(_, value) grey = value end
+    fire(I, "UNIT_POWER_UPDATE")
+    equal(button.visual.alpha, SECRET, "mana updates the icon in combat")
+    state.cooldown = { isActive = true, isOnGCD = false }
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(button.visual.alpha, idle, "no prompt on cooldown")
+    equal(grey, true, "cooldown greys the icon")
+    state.cooldown = { isActive = true, isOnGCD = true }
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(button.visual.alpha, SECRET, "the global cooldown doesn't blink it")
+    state.cooldown = { isActive = SECRET, isOnGCD = SECRET }
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(button.visual.alpha, SECRET, "an unreadable cooldown still prompts")
+    state.cooldown = { isActive = false }
+    -- Someone else becomes party1 mid-fight.
+    state.party = { party1 = { name = "Stranger", class = "PRIEST" }, party2 = { name = "Astre", class = "DRUID" } }
+    fire(I, "GROUP_ROSTER_UPDATE")
+    equal(state.readUnit, "party2", "follows Astre to a new party slot")
+    equal(I.name, "Astre", "target can't change in combat")
+    state.party.party2.dead = true
+    fire(I, "UNIT_FLAGS")
+    equal(button.visual.alpha, idle, "no prompt for the dead")
+    state.party.party2 = nil
+    fire(I, "GROUP_ROSTER_UPDATE")
+    equal(button.visual.alpha, idle, "no prompt once they've left")
+    state.party = { party1 = { name = SECRET, class = SECRET } }
+    I.unit = "party1"
+    fire(I, "UNIT_POWER_UPDATE")
+    equal(state.readUnit, "party1", "hidden names keep the last known slot")
+    state.readFails = true
+    fire(I, "UNIT_POWER_UPDATE")
+    equal(button.visual.alpha, idle, "a failed read never leaves the icon lit")
+    assert(I:Report():find("restricted"), "diagnostics keep the reason")
+    state.readFails = false
+    I:SetPreview(true)
+    equal(button:GetAttribute("macrotext1"), macro, "settings can't touch it in combat")
+    I:SetPreview(false)
+    button.SetAttribute = setAttribute
+    state.combat = false
+
+    -- Who gets picked.
+    state.party = { party1 = { name = "Zap", class = "MAGE" }, party2 = { name = "Smash", class = "WARRIOR" },
+        party3 = { name = "Astre", class = "DRUID" }, party4 = { name = "Holy", realm = "Far", class = "PALADIN", role = "HEALER" } }
+    fire(I, "PLAYER_REGEN_ENABLED")
+    equal(I.name, "Holy-Far", "healer first, with realm")
+    state.party.party4 = nil
+    fire(I, "GROUP_ROSTER_UPDATE")
+    equal(I.name, "Astre", "then the class most in need")
+    ns.db.innervateTarget = "Zap"; I:Refresh()
+    equal(I.name, "Zap", "a chosen player wins")
+    state.party.party1 = nil
+    fire(I, "GROUP_ROSTER_UPDATE")
+    equal(I.name, "Astre", "an absent choice falls back to Automatic")
+    local values = I:TargetChoices()
+    equal(values[#values], "Zap", "an absent choice stays listed")
+    ns.db.innervateTarget = "AUTO"
+
+    -- Settings.
+    ns.db.innervateLeaveForm = false; I:Refresh()
+    equal(button:GetAttribute("macrotext1"), "/cast [@Astre,help,nodead] Anregen", "form dropping is optional")
+    ns.db.innervateCombatOnly = true; I:Refresh()
+    equal(drivers[button], "[@player,dead] hide; [combat] show; hide", "combat only")
+    I:SetPreview(true)
+    equal(drivers[button], nil, "preview takes over visibility")
+    equal(button:IsShown(), true, "preview is visible"); equal(button.visual.alpha, 1, "preview is bright")
+    fire(I, "PLAYER_REGEN_DISABLED")
+    equal(drivers[button], "[@player,dead] hide; [combat] show; hide", "combat ends the preview while still unlocked")
+    state.flagged.party3 = true; I:Refresh()
+    equal(I.name, nil, "respects Skip PvP-flagged players"); equal(button:GetAttribute("type1"), nil, "and disarms")
+    state.flagged.party3 = nil
+    state.party = { party2 = { name = "Smash", class = "WARRIOR" } }; I:Refresh()
+    equal(I.name, nil, "nobody to help"); equal(button:IsShown(), false, "so nothing shows")
+    state.party = { party1 = { name = "Astre", class = "DRUID" } }
+    ns.db.innervate = false; I:Refresh()
+    equal(button:GetAttribute("type1"), nil, "off disarms")
+    ns.db.innervate, state.known = true, false
+    ns.ResetSpellbook(); I:Refresh()
+    equal(button:GetAttribute("type1"), nil, "unlearned disarms"); equal(button:IsShown(), false, "unlearned hides")
+
+    -- Settings page and key binding.
+    local settings = ns.HammerCore.Settings
+    for _, label in ipairs({ "Offer Innervate", "Who to watch", "Offer below", "Faded icon", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
+        settings:Show("Buffs", "Innervate")
+        assert(settings:Focus("Buffs", label, "Innervate"), label .. " can be searched")
+    end
+    state.bound = { [I.COMMAND] = "F" }
+    settings:Show("Key Bindings")
+    local rows = settings.pages["Key Bindings"].bodies["Key Bindings"].hcRows
+    assert(rows["Change binding: Innervate"], "Innervate key listed")
+    assert(not rows["Change binding: Next buff key"], "separately from the Next buff key")
+    for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
+
+    -- Broken saved values heal; good ones survive.
+    ns = load(toc, { innervatePercent = 400, innervateIdle = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervate = "yes", innervateSize = 60 })
+    equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateIdle, 20, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
+    equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
+end
+io.write("innervate: arming, combat look, target choice, settings and bindings passed on both clients\n")

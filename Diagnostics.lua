@@ -35,6 +35,7 @@ function Diagnostics:Report()
             .. ", flasks " .. tostring(ns.db.reminderPercent.flask) .. "%"
             .. ", other buffs " .. tostring(ns.db.reminderPercent.other) .. "%"
             .. ", weapon enhancements " .. tostring(ns.db.reminderPercent.weapon) .. "%",
+        "Innervate: " .. ns.Innervate:Report(),
         "",
         "Self-buffs",
         "Class probe: " .. tostring(ns.lastSelfBuffClass or "not queried"),

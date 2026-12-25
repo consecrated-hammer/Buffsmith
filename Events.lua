@@ -97,6 +97,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         ns.InitConfig()
         ns.Palette:Create()
         ns.Bindings:Create()
+        ns.Innervate:Create()
         ns.HC:Start()
         if ns.Offscreen then ns.Offscreen:Init() end
         frame:UnregisterEvent("ADDON_LOADED")

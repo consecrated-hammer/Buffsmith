@@ -97,6 +97,10 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.19.0", date = "2026-12-25", items = {
+        { title = "Mana from heaven, or at least from a cat", text = "Druids: an Innervate icon lights up when a party member runs low on mana, even mid-fight. Click it or give it a key, and it drops cat or bear form for you.", client = "forever", kind = "new", page = "Buffs", tab = "Innervate" },
+        { title = "Mana from heaven, or at least from a cat", text = "Druids: turn on Offer Innervate and an icon lights up when a party member runs low on mana, even mid-fight. Click it or give it a key.", client = "retail", kind = "new", page = "Buffs", tab = "Innervate" },
+    } },
     { version = "1.18.3", date = "2026-12-25", items = {
         { title = "Snacks without borders", text = "Food, flasks, scrolls, oils, poisons and fishing gear are now recognised in every language, not just English. Guten Appetit.", kind = "fix", page = "Consumables" },
         { title = "Everything in its place", text = "Phials now sit with flasks. Longer elixirs show under Other buffs, while drums and short combat potions stay off the bar.", client = "retail", kind = "fix", page = "Consumables" },
@@ -241,10 +245,14 @@ HC:Init({
         menu = minimapMenu,
     },
     onSettingsShown = function()
+        ns.Innervate:SetPreview(true)
         if ns.RefreshSettings then ns.RefreshSettings() end
         if ns.Preview:IsShown() then ns.Preview:Show() end
     end,
-    onSettingsHidden = function() ns.Preview:Hide() end,
+    onSettingsHidden = function()
+        ns.Preview:Hide()
+        ns.Innervate:SetPreview(false)
+    end,
     toggle = { help = "Show or hide the bar", run = toggleBar },
     lock = { help = "Hide the drag handle", run = function() setHandle(false) end },
     unlock = { help = "Show the drag handle", run = function() setHandle(true) end },
