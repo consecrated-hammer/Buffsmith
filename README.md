@@ -146,6 +146,12 @@ buff buttons disarm securely on combat entry and rearm after combat. This doesn'
 toggle your PvP setting or control a spell's area effects, other addons or manual
 casts outside Buffsmith.
 
+**Match rank to their level** is on by default under **Buffs → Targets**, on
+Forever only. A buff lands only when its spell level is within 10 of the
+recipient's, so Buffsmith casts the highest rank they can take and skips buffs
+with no rank low enough. Your own buffs, and anyone whose level can't be read,
+get your best rank. Turning it off always casts your best rank.
+
 Party-coverage tooltips rotate through twelve playful provider hints, such as
 “Skyward and Mira might have a little magic to spare.” Every line keeps all
 eligible names and uncertainty about current availability. A clicked report

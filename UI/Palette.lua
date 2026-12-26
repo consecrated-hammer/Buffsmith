@@ -99,6 +99,9 @@ local function button(parent, small)
             GameTooltip:AddLine("Tracking — left-click to turn it on.", 0.7, 0.7, 0.7)
         elseif entry.scope == "target" or entry.scope == "party" or entry.scope == "pet" then
             GameTooltip:AddLine("Left-click: cast on them.", 0.7, 0.7, 0.7)
+            if entry.lowerRank then
+                GameTooltip:AddLine("Rank " .. entry.lowerRank .. ", the highest they can take.", 0.7, 0.7, 0.7)
+            end
         else
             GameTooltip:AddLine("Self-buff — left-click to cast on yourself.", 0.7, 0.7, 0.7)
         end

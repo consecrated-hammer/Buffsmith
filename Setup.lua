@@ -98,6 +98,7 @@ end
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
     { version = "1.20.0", date = "2026-12-26", items = {
+        { title = "Pick on someone your own size", text = "Buffs for low-level players and pets now use the highest rank they can take, so your best Mark of the Wild no longer bounces off a level 12.", client = "forever", kind = "new", page = "Buffs", tab = "Targets" },
         { title = "Soft launch", text = "Six new icon styles for the bar, its flyouts and Innervate. Soft has rounded corners and a gentle shadow, and is very hard to be cross at. Your Masque choice lives there now too.", kind = "new", page = "Appearance" },
     } },
     { version = "1.19.0", date = "2026-12-26", items = {

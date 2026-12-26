@@ -131,7 +131,10 @@ function B:Status(unit, group, readAura)
     if ns.IsCombatLocked() then return { state = "unknown" } end
     local cfg = self:Config()
     local known = {}
-    for _, entry in ipairs(group.members or { group }) do known[entry.spellID] = entry end
+    for _, entry in ipairs(group.members or { group }) do
+        -- A blessing with no rank low enough for them can't be cast.
+        if not entry.ranks or not ns.RankForUnit or ns.RankForUnit(entry, unit) then known[entry.spellID] = entry end
+    end
     local _, class = UnitClass(unit)
     class = ns.Plain(class)
     local selfUnit = unit == "player" or (UnitIsUnit and ns.Plain(UnitIsUnit(unit, "player")) == true)

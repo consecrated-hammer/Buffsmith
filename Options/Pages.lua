@@ -499,10 +499,14 @@ local function buildTargets(panel, y)
         function() return ns.db.showPetBuffs end, function(value) ns.Set("showPetBuffs", value) end)
     _, y = UI.Check(panel, "Skip PvP-flagged players", "While you're not flagged, don't offer buffs for flagged players or pets, so you don't flag yourself. Your own buffs still show.", y,
         function() return ns.db.skipPvPWhileUnflagged end, function(value) ns.Set("skipPvPWhileUnflagged", value) end)
+    if ns.TARGET == "Camelot" then
+        _, y = UI.Check(panel, "Match rank to their level", "Low-level players and pets can't take your highest ranks. This casts the best rank they can, and skips buffs with no rank low enough. Off always casts your highest.", y,
+            function() return ns.db.matchBuffRank end, function(value) ns.Set("matchBuffRank", value) end)
+    end
     _, y = UI.Check(panel, "Buffs others could cast", "Shows party buffs someone else's class brings and nobody has cast. Clicking one mentions it in chat. It never casts.", y,
         function() return ns.db.showPartyCoverage end, function(value) ns.Set("showPartyCoverage", value) end)
     _, y = UI.PageReset(panel, y, function()
-        resetKeys({ "showTargetBuffs", "showPartyBuffs", "showPetBuffs", "skipPvPWhileUnflagged", "showPartyCoverage" })
+        resetKeys({ "showTargetBuffs", "showPartyBuffs", "showPetBuffs", "skipPvPWhileUnflagged", "matchBuffRank", "showPartyCoverage" })
     end, "Reset targets")
     return y
 end

@@ -191,10 +191,17 @@ local function visiblePartyPlayer(unit)
     return true
 end
 
+-- Nil when the recipient is too low level for every rank of the buff.
 local function cloneForUnit(entry, unit, scope)
+    local castID, lowerRank = entry.castID, nil
+    if entry.ranks and ns.RankForUnit then
+        castID, lowerRank = ns.RankForUnit(entry, unit)
+        if not castID then return nil end
+    end
     local copy = {}
     for key, value in pairs(entry) do copy[key] = value end
     copy.unit, copy.scope = unit, scope
+    copy.castID, copy.lowerRank = castID, lowerRank
     copy.unitGUID = UnitGUID and UnitGUID(unit) or nil
     return copy
 end
@@ -657,8 +664,10 @@ function Actions:Entries()
                 ns.lastTargetProbe[#ns.lastTargetProbe + 1] = entry.name .. "=" .. state
                 if display and not self:IsSuppressed(entry) then
                     local copy = cloneForUnit(entry, "target", "target")
-                    copy.state, copy.auraDuration, copy.auraRemaining = state, status.duration, status.remaining
-                    entries[#entries + 1] = copy
+                    if copy then
+                        copy.state, copy.auraDuration, copy.auraRemaining = state, status.duration, status.remaining
+                        entries[#entries + 1] = copy
+                    end
                 end
             end
         end
@@ -678,8 +687,8 @@ function Actions:Entries()
                         local offered = status.entry or entry
                         self:ConsiderReminder(offered, status)
                         local display, state = shouldShow(offered, status)
-                        if display then
-                            local copy = cloneForUnit(offered, unit, "party")
+                        local copy = display and cloneForUnit(offered, unit, "party")
+                        if copy then
                             copy.state, copy.auraDuration, copy.auraRemaining = state, status.duration, status.remaining
                             if not self:IsSuppressed(copy) then
                                 entries[#entries + 1] = copy
@@ -705,8 +714,8 @@ function Actions:Entries()
                         local offered = status.entry or entry
                         self:ConsiderReminder(offered, status)
                         local display, state = shouldShow(offered, status)
-                        if display then
-                            local copy = cloneForUnit(offered, unit, "pet")
+                        local copy = display and cloneForUnit(offered, unit, "pet")
+                        if copy then
                             copy.state, copy.auraDuration, copy.auraRemaining = state, status.duration, status.remaining
                             if not self:IsSuppressed(copy) then
                                 entries[#entries + 1] = copy
@@ -1209,7 +1218,8 @@ function Actions:Configure(button, entry)
         return false
     elseif entry.kind == "spell" then
         button:SetAttribute("type1", "spell")
-        button:SetAttribute("spell1", entry.name)
+        -- A name casts the best rank; an ID casts exactly that rank.
+        button:SetAttribute("spell1", entry.lowerRank and entry.castID or entry.name)
     elseif entry.kind == "item" then
         local item = entry.itemLink or ("item:" .. entry.itemID)
         button:SetAttribute("type1", "item")

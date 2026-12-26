@@ -123,6 +123,12 @@ equal(ns.db.skipPvPWhileUnflagged, true, "PvP protection defaults on")
 BuffsmithDB = { skipPvPWhileUnflagged = false }
 ns.InitConfig()
 equal(ns.db.skipPvPWhileUnflagged, false, "PvP protection opt-out persists")
+BuffsmithDB = { matchBuffRank = "bad" }
+ns.InitConfig()
+equal(ns.db.matchBuffRank, true, "malformed rank matching repairs to on")
+BuffsmithDB = { matchBuffRank = false }
+ns.InitConfig()
+equal(ns.db.matchBuffRank, false, "rank matching opt-out persists")
 BuffsmithDB = { skipPvPWhileUnflagged = "bad" }
 ns.InitConfig()
 equal(ns.db.skipPvPWhileUnflagged, true, "malformed PvP preference repairs to safe default")

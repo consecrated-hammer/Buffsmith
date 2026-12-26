@@ -9,6 +9,7 @@ frame:RegisterEvent("PLAYER_LEVEL_UP")
 frame:RegisterEvent("PLAYER_CONTROL_LOST")
 frame:RegisterEvent("PLAYER_CONTROL_GAINED")
 frame:RegisterEvent("UNIT_FLAGS")
+frame:RegisterEvent("UNIT_LEVEL")
 frame:RegisterEvent("UNIT_FACTION")
 frame:RegisterEvent("PLAYER_FLAGS_CHANGED")
 frame:RegisterEvent("UPDATE_BINDINGS")
@@ -171,6 +172,10 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2, arg3)
         if ns.db.skipPvPWhileUnflagged and (arg1 == "player" or arg1 == "target"
             or (type(arg1) == "string" and (arg1:match("^party%d+$") or arg1:match("^partypet%d+$")))
             or arg1 == "pet") and not ns.IsCombatLocked() then refreshPvP() end
+    elseif event == "UNIT_LEVEL" then
+        -- A recipient's level decides which rank they can take.
+        if ns.TARGET == "Camelot" and ns.db.matchBuffRank and type(arg1) == "string" and not ns.IsCombatLocked()
+            and (arg1 == "target" or arg1 == "pet" or arg1:match("^party%d+$") or arg1:match("^partypet%d+$")) then refresh() end
     elseif event == "UNIT_FLAGS" then
         local onTaxi = UnitOnTaxi and ns.Plain(UnitOnTaxi("player")) == true or false
         local pvpUnit = ns.db.skipPvPWhileUnflagged and (arg1 == "player" or arg1 == "target" or arg1 == "pet"

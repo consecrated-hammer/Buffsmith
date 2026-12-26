@@ -5,6 +5,8 @@ local addonName, ns = ...
 --   spellID  stable logical identity for settings and exclusions (lowest rank).
 --   ids      optional ascending rank family; the highest known member is the
 --            resolved rank.  Defaults to { spellID }.
+--   ranks    ascending { spell ID, spell level } pairs from Forever's game
+--            data, for buffs cast on others.  Used as ids when ids is absent.
 --   auraIDs  applied aura IDs; defaults to the rank family.  Ranked Forever
 --            auras also match by the resolved spell name.  Group versions
 --            (Prayer of Fortitude for Fortitude) have their own names, so
@@ -18,8 +20,11 @@ ns.SELF_BUFFS = {
     DRUID = {
         { spellID = 1126, auraID = 1126,
             auraIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 26990, 48469, 21849, 21850 },
+            ranks = { { 1126, 1 }, { 5232, 10 }, { 6756, 20 }, { 5234, 30 }, { 8907, 40 }, { 9884, 50 }, { 9885, 60 } },
             label = "Mark of the Wild", target = true },
-        { spellID = 467, auraID = 467, label = "Thorns", target = true },
+        { spellID = 467, auraID = 467,
+            ranks = { { 467, 6 }, { 782, 14 }, { 1075, 24 }, { 8914, 34 }, { 9756, 44 }, { 9910, 54 } },
+            label = "Thorns", target = true },
     },
     HUNTER = {
         { spellID = 13165, auraID = 13165, label = "Aspect of the Hawk", permanent = true, group = "hunter-aspect" },
@@ -32,6 +37,7 @@ ns.SELF_BUFFS = {
     MAGE = {
         { spellID = 1459, auraID = 1459,
             auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 },
+            ranks = { { 1459, 1 }, { 1460, 14 }, { 1461, 28 }, { 10156, 42 }, { 10157, 56 } },
             label = "Arcane Intellect", target = true },
         { spellID = 7302, auraID = 7302, label = "Ice Armor", permanent = true },
     },
@@ -51,22 +57,27 @@ ns.SELF_BUFFS = {
         -- resolves the learned rank there instead of an assumed list.
         { spellID = 19740, auraID = 19740,
             auraIDs = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 25782, 25916 },
+            ranks = { { 19740, 4 }, { 19834, 12 }, { 19835, 22 }, { 19836, 32 }, { 19837, 42 }, { 19838, 52 }, { 25291, 60 } },
             label = "Blessing of Might", target = true, group = "paladin-blessing" },
         { spellID = 20217, auraID = 20217,
             auraIDs = { 20217, 25898 },
+            ranks = { { 20217, 20 } },
             label = "Blessing of Kings", target = true, group = "paladin-blessing" },
         { spellID = 19742, auraID = 19742,
             auraIDs = { 19742, 19850, 19852, 19853, 19854, 25290, 25894, 25918 },
+            ranks = { { 19742, 14 }, { 19850, 24 }, { 19852, 34 }, { 19853, 44 }, { 19854, 54 }, { 25290, 60 } },
             label = "Blessing of Wisdom", target = true, group = "paladin-blessing" },
         { spellID = 25780, auraID = 25780, label = "Righteous Fury", defaultOff = true },
     },
     PRIEST = {
         { spellID = 1243, auraID = 1243,
             auraIDs = { 1243, 1244, 1245, 2791, 10937, 10938, 21562, 21564 },
+            ranks = { { 1243, 1 }, { 1244, 12 }, { 1245, 24 }, { 2791, 36 }, { 10937, 48 }, { 10938, 60 } },
             label = "Power Word: Fortitude", target = true },
         { spellID = 588, auraID = 588, label = "Inner Fire" },
         { spellID = 976, auraID = 976,
             auraIDs = { 976, 10957, 10958, 27683 },
+            ranks = { { 976, 30 }, { 10957, 42 }, { 10958, 56 } },
             label = "Shadow Protection", target = true },
     },
     SHAMAN = {
@@ -187,7 +198,47 @@ function ns.SpellbookSummary()
 end
 
 local function rankIDs(entry)
-    return entry.ids or { entry.spellID }
+    if entry.ids then return entry.ids end
+    if not entry.ranks then return { entry.spellID } end
+    local ids = {}
+    for index, rank in ipairs(entry.ranks) do ids[index] = rank[1] end
+    return ids
+end
+
+local function rankIndex(entry, spellID)
+    for index, rank in ipairs(entry.ranks or {}) do
+        if rank[1] == spellID then return index end
+    end
+end
+
+-- Whether one spell ID is a later rank than another.  IDs usually rise with
+-- rank, but not always: Mark of the Wild rank 4 (5234) is below rank 3 (6756).
+local function laterRank(entry, spellID, than)
+    local a, b = rankIndex(entry, spellID), rankIndex(entry, than)
+    if a and b then return a > b end
+    return spellID > than
+end
+
+-- A buff only lands when its spell level is within this many levels of the
+-- recipient's; the client refuses it as "Target is too low level" otherwise.
+local RANK_LEVEL_REACH = 10
+
+-- The spell ID to cast on a unit: the highest learned rank they can take, and
+-- its rank number when that is below the best one.  False means no rank is low
+-- enough.  Anything unreadable or unlisted keeps the best rank.
+function ns.RankForUnit(entry, unit)
+    local best = entry.castID or entry.spellID
+    if ns.TARGET ~= "Camelot" or not (ns.db and ns.db.matchBuffRank) then return best end
+    if not unit or unit == "player" or type(UnitLevel) ~= "function" then return best end
+    local top = rankIndex(entry, best)
+    local level = top and ns.Plain(UnitLevel(unit))
+    if type(level) ~= "number" or level <= 0 then return best end
+    for index = top, 1, -1 do
+        if entry.ranks[index][2] <= level + RANK_LEVEL_REACH then
+            return entry.ranks[index][1], index < top and index or nil
+        end
+    end
+    return false
 end
 
 -- Resolve the highest known rank.  The secure action still casts by name, so
@@ -214,7 +265,7 @@ local function resolve(entry, book)
         -- casts a later rank; the named spellbook entry is that later rank.
         local name = spellInfo(entry.spellID, entry.label)
         local byName = book.byName[name] or book.byName[entry.label]
-        if byName and (not found or byName > found) then return byName, "spellbook name" end
+        if byName and (not found or laterRank(entry, byName, found)) then return byName, "spellbook name" end
     end
     if found then return found, source end
     return nil, "not known"
@@ -280,6 +331,7 @@ function ns.KnownSelfBuffCandidates()
             entries[#entries + 1] = {
                 kind = "spell", spellID = entry.spellID, castID = castID,
                 auraID = entry.auraID, auraIDs = auraList(entry, castID),
+                ranks = entry.ranks,
                 resourceRecovery = entry.resourceRecovery == true,
                 permanent = entry.permanent == true,
                 target = entry.target == true,

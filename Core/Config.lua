@@ -8,6 +8,7 @@ ns.defaults = {
     showTargetBuffs = true,
     showPartyBuffs = true,
     skipPvPWhileUnflagged = true,
+    matchBuffRank = true,
     showPartyCoverage = true,
     showTooltip = true,
     tooltipSpellDescriptions = false,
@@ -172,6 +173,7 @@ function ns.InitConfig()
     if type(BuffsmithDB.showTargetBuffs) ~= "boolean" then BuffsmithDB.showTargetBuffs = true end
     if type(BuffsmithDB.showPartyBuffs) ~= "boolean" then BuffsmithDB.showPartyBuffs = true end
     if type(BuffsmithDB.skipPvPWhileUnflagged) ~= "boolean" then BuffsmithDB.skipPvPWhileUnflagged = true end
+    if type(BuffsmithDB.matchBuffRank) ~= "boolean" then BuffsmithDB.matchBuffRank = true end
     if type(BuffsmithDB.showPartyCoverage) ~= "boolean" then BuffsmithDB.showPartyCoverage = true end
     if type(BuffsmithDB.showTooltip) ~= "boolean" then BuffsmithDB.showTooltip = true end
     if type(BuffsmithDB.tooltipSpellDescriptions) ~= "boolean" then BuffsmithDB.tooltipSpellDescriptions = false end
