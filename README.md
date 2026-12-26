@@ -44,7 +44,8 @@ Buffsmith shows the self-buffs, party buffs and consumables you're missing as a 
   death, flight-path, rested-area and meal rules.
 - **Innervate prompt.** Druids get a separate icon for each party member who
   uses mana, or each healer on Retail, where Innervate only works on healers.
-  It lights up when they run low, in combat too. Clicking one leaves cat or
+  Icons are fully opaque by default. Lower **Idle opacity** to have them
+  brighten when someone runs low, in combat too. Clicking one leaves cat or
   bear form first, and a key casts on your first choice. Healers come first,
   then casters, then everyone else with mana, or pick someone under **Buffs >
   Innervate**. On Forever it inspects nearby party members out of combat to see

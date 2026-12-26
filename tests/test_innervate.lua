@@ -90,7 +90,8 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     local forever = toc:find("Camelot") ~= nil
     local ns, I = load(toc)
     equal(ns.db.innervate, forever, "on for Forever, off for Retail")
-    ns.db.innervate = true
+    equal(ns.db.innervateOpacity, 100, "fully opaque by default")
+    ns.db.innervate, ns.db.innervateOpacity = true, 20
     I:Refresh()
     local first = I.slots[1]
     local button = first.button
@@ -136,7 +137,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(first.name, "Astre", "target can't change in combat")
     state.party.party2.dead = true
     fire(I, "UNIT_FLAGS")
-    equal(button.visual.alpha, idle, "no prompt for the dead")
+    equal(button.visual.alpha, idle, "no prompt for the dead"); equal(grey, true, "greyed for the dead")
     state.party.party2 = nil
     fire(I, "GROUP_ROSTER_UPDATE")
     equal(button.visual.alpha, idle, "no prompt once they've left")
@@ -233,7 +234,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
 
     -- Settings page and key binding.
     local settings = ns.HammerCore.Settings
-    for _, label in ipairs({ "Offer Innervate", "Watch everyone", "First choice", "Extra icons go", "Offer below", "Faded icon", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
+    for _, label in ipairs({ "Offer Innervate", "Watch everyone", "First choice", "Extra icons go", "Offer below", "Idle opacity", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
         settings:Show("Buffs", "Innervate")
         assert(settings:Focus("Buffs", label, "Innervate"), label .. " can be searched")
     end
@@ -244,9 +245,17 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     assert(not rows["Change binding: Next buff key"], "separately from the Next buff key")
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 
+    -- 1.19.0's saved default moves to opaque; a chosen fade is kept.
+    for old, expected in pairs({ [20] = 100, [0] = 0, [45] = 45 }) do
+        ns = load(toc, { innervateIdle = old })
+        equal(ns.db.innervateOpacity, expected, "old fade " .. old); equal(ns.db.innervateIdle, nil, "old key removed")
+    end
+    ns = load(toc, { innervateOpacity = 20 })
+    equal(ns.db.innervateOpacity, 20, "a new 20% choice survives")
+
     -- Broken saved values heal; good ones survive.
-    ns = load(toc, { innervatePercent = 400, innervateIdle = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
-    equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateIdle, 20, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
+    ns = load(toc, { innervatePercent = 400, innervateOpacity = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
+    equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateOpacity, 100, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
     equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervateGrow, "RIGHT", "default direction"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
 end
 -- Forever: every mana class, ordered by talents once they're known.
