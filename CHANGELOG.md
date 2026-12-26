@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-26
+
 - **Pick on someone your own size.** On Forever, buffs for low-level players and pets now use the highest rank they can take, so your level 40 Mark of the Wild no longer bounces off a level 12. Buffs with no rank low enough aren't offered. It's on by default: **Match rank to their level**, under **Buffs > Targets**.
 - Druids with rank 4 Mark of the Wild on Forever now see rank 4 in the tooltip, not rank 3.
 - **Soft launch.** Buffsmith's icons come in six new styles: Soft, Thin, Pixel, Dark, Class colour and Bold. Soft has rounded corners and a gentle shadow, and is very hard to be cross at. Find **Icon style** under **Appearance**. It covers the bar, its flyouts and Innervate.
