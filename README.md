@@ -180,7 +180,7 @@ logout. An accepted emote API call still needs an in-game delivery check.
 
 Install, then type `/buffsmith` (or `/bs`) for settings. **Show live preview**, at the top of Appearance, Buffs and Consumables, draws sample icons in a separate preview, so you can check the layout without removing your buffs. Drag it near a settings edge to snap it alongside, or drag away to detach. Visibility > Settings window has **Snap preview to settings**. The settings preview keeps its own position and closes with settings; `/buffsmith preview` with settings closed still lets you place the real bar.
 
-With Masque enabled, turn on **Appearance → Use Masque skins** and choose
+With Masque enabled, choose **Masque** under **Appearance → Icon style** and pick
 the ready bar's skin in `/msq`. Its flyouts and preview share the skin.
 Faded health and mana recovery reminders keep their built-in art.
 
