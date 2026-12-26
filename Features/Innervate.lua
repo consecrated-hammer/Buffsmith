@@ -281,7 +281,7 @@ function Innervate:UpdateSlot(slot, ready)
         return
     end
     if not slot.name then visual:SetAlpha(0); return end
-    local idle, unit = ns.db.innervateOpacity / 100, self:Unit(slot)
+    local idle, unit = ns.db.innervateIdleOpacity / 100, self:Unit(slot)
     icon:SetDesaturated(ready == false)
     local reach
     if unit and C_Spell and C_Spell.IsSpellInRange then
@@ -291,12 +291,12 @@ function Innervate:UpdateSlot(slot, ready)
     if reach == false then icon:SetVertexColor(1, 0.35, 0.35) else icon:SetVertexColor(1, 1, 1) end
     if not unit or ready == false or ns.Plain(UnitIsDeadOrGhost(unit)) == true
         or (UnitIsConnected and ns.Plain(UnitIsConnected(unit)) == false) then
-        -- Fading may be off, so grey says nobody can be helped here.
+        -- With a high idle opacity, grey says nobody can be helped here.
         icon:SetDesaturated(true)
         visual:SetAlpha(idle)
         return
     end
-    local curve = curveFor(ns.db.innervatePercent, ns.db.innervateOpacity)
+    local curve = curveFor(ns.db.innervatePercent, ns.db.innervateIdleOpacity)
     local mana = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
     -- No reading means no prompt. A stuck bright icon would only cry wolf.
     if not curve then slot.lastRead = "no curve support"; visual:SetAlpha(idle); return end
@@ -517,7 +517,7 @@ end
 
 -- ── Settings ───────────────────────────────────────────────────────────────
 
-local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateOpacity", "innervateSize",
+local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateIdleOpacity", "innervateSize",
     "innervateShowName", "innervateEveryone", "innervateTalents", "innervateCheckMark", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
 
 function Innervate:BuildOptions(panel, y)
@@ -548,10 +548,10 @@ function Innervate:BuildOptions(panel, y)
         _, y = UI.Check(panel, "Check talents", "Inspect nearby priests, druids, shamans and paladins out of combat, so healers and casters come before melee.", y,
             get("innervateTalents"), set("innervateTalents"))
     end
-    _, y = UI.Slider(panel, "Offer below", "How low their mana gets before the icon brightens. Needs Idle opacity below 100%.", y, 5, 90, 5,
+    _, y = UI.Slider(panel, "Offer below", "How low their mana gets before the icon appears. Needs Idle opacity below 100%.", y, 5, 90, 5,
         get("innervatePercent"), set("innervatePercent"), percent)
-    _, y = UI.Slider(panel, "Idle opacity", "How visible the icon is until they run low. At 100% it looks the same all the time. Lower it to have the icon brighten when it's needed. Clicking it casts even while faded, so 0% leaves an invisible button there.", y, 0, 100, 5,
-        get("innervateOpacity"), set("innervateOpacity"), percent)
+    _, y = UI.Slider(panel, "Idle opacity", "How visible the icon is until they run low. At 0% it's hidden, and at 100% it looks the same all the time. A hidden icon can still be clicked, so keep it clear of places you click.", y, 0, 100, 5,
+        get("innervateIdleOpacity"), set("innervateIdleOpacity"), percent)
     _, y = UI.Slider(panel, "Innervate icon size", nil, y, 24, 96, 2,
         get("innervateSize"), set("innervateSize"), function(value) return value .. " px" end)
     _, y = UI.Dropdown(panel, "Extra icons go", "Which way the other icons line up from the first.", y,

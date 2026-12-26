@@ -56,7 +56,7 @@ ns.defaults = {
     innervateCheckMark = true,
     innervateGrow = "RIGHT",
     innervatePercent = 30,
-    innervateOpacity = 100,
+    innervateIdleOpacity = 0,
     innervateSize = 48,
     innervateShowName = true,
     innervateCombatOnly = false,
@@ -93,10 +93,11 @@ function ns.InitConfig()
     local migrateItemIgnores = type(BuffsmithDB.ignoredConsumables) ~= "table"
     -- 1.19.0 saved its faint 20% for everyone. Keep only a fade they chose.
     local oldIdle = BuffsmithDB.innervateIdle
-    if BuffsmithDB.innervateOpacity == nil and type(oldIdle) == "number" and oldIdle ~= 20 then
-        BuffsmithDB.innervateOpacity = oldIdle
+    if BuffsmithDB.innervateIdleOpacity == nil and type(oldIdle) == "number" and oldIdle ~= 20 then
+        BuffsmithDB.innervateIdleOpacity = oldIdle
     end
     BuffsmithDB.innervateIdle = nil
+    BuffsmithDB.innervateOpacity = nil -- 1.20.0 dev builds only
     BuffsmithDB = copyDefaults(BuffsmithDB, ns.defaults)
     -- Older versions stored ignored and switched-off entries together. Keep
     -- those exclusions restorable where players used to find them.
@@ -221,7 +222,7 @@ function ns.InitConfig()
     for _, key in ipairs({ "innervate", "innervateEveryone", "innervateTalents", "innervateCheckMark", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
         if type(BuffsmithDB[key]) ~= "boolean" then BuffsmithDB[key] = ns.defaults[key] end
     end
-    for key, range in pairs({ innervatePercent = { 5, 90 }, innervateOpacity = { 0, 100 }, innervateSize = { 24, 96 } }) do
+    for key, range in pairs({ innervatePercent = { 5, 90 }, innervateIdleOpacity = { 0, 100 }, innervateSize = { 24, 96 } }) do
         local value = tonumber(BuffsmithDB[key]) or ns.defaults[key]
         BuffsmithDB[key] = math.max(range[1], math.min(range[2], math.floor(value + 0.5)))
     end

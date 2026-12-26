@@ -90,8 +90,8 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     local forever = toc:find("Camelot") ~= nil
     local ns, I = load(toc)
     equal(ns.db.innervate, forever, "on for Forever, off for Retail")
-    equal(ns.db.innervateOpacity, 100, "fully opaque by default")
-    ns.db.innervate, ns.db.innervateOpacity = true, 20
+    equal(ns.db.innervateIdleOpacity, 0, "hidden until needed by default")
+    ns.db.innervate, ns.db.innervateIdleOpacity = true, 20
     I:Refresh()
     local first = I.slots[1]
     local button = first.button
@@ -245,17 +245,19 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     assert(not rows["Change binding: Next buff key"], "separately from the Next buff key")
     for name, err in pairs(settings.errors) do error(name .. ": " .. err) end
 
-    -- 1.19.0's saved default moves to opaque; a chosen fade is kept.
-    for old, expected in pairs({ [20] = 100, [0] = 0, [45] = 45 }) do
+    -- 1.19.0's saved default moves to hidden; a chosen fade is kept.
+    for old, expected in pairs({ [20] = 0, [0] = 0, [45] = 45 }) do
         ns = load(toc, { innervateIdle = old })
-        equal(ns.db.innervateOpacity, expected, "old fade " .. old); equal(ns.db.innervateIdle, nil, "old key removed")
+        equal(ns.db.innervateIdleOpacity, expected, "old fade " .. old); equal(ns.db.innervateIdle, nil, "old key removed")
     end
-    ns = load(toc, { innervateOpacity = 20 })
-    equal(ns.db.innervateOpacity, 20, "a new 20% choice survives")
+    ns = load(toc, { innervateOpacity = 100 })
+    equal(ns.db.innervateIdleOpacity, 0, "dev3's saved default is dropped")
+    ns = load(toc, { innervateIdleOpacity = 20 })
+    equal(ns.db.innervateIdleOpacity, 20, "a new 20% choice survives")
 
     -- Broken saved values heal; good ones survive.
-    ns = load(toc, { innervatePercent = 400, innervateOpacity = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
-    equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateOpacity, 100, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
+    ns = load(toc, { innervatePercent = 400, innervateIdleOpacity = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })
+    equal(ns.db.innervatePercent, 90, "clamped"); equal(ns.db.innervateIdleOpacity, 0, "default"); equal(ns.db.innervateTarget, "AUTO", "default target")
     equal(ns.db.innervatePoint[1], "CENTER", "default position"); equal(ns.db.innervateGrow, "RIGHT", "default direction"); equal(ns.db.innervate, forever, "default switch"); equal(ns.db.innervateSize, 60, "kept")
 end
 -- Forever: every mana class, ordered by talents once they're known.
