@@ -134,8 +134,11 @@ end
 
 -- Who gets an icon. The first icon is the one the key uses.
 function Innervate:Choices()
+    if ns.db.innervateWatch == "SELF" then
+        return { { unit = "player", name = fullName("player") or "Myself" } }
+    end
     local chosen = self:Ordered()
-    if not ns.db.innervateEveryone then return { chosen[1] } end
+    if ns.db.innervateWatch == "FIRST" then return { chosen[1] } end
     return chosen
 end
 
@@ -144,7 +147,7 @@ end
 
 -- { first, spell, icon } when this party member can be given Innervate first.
 function Innervate:Offer(unit)
-    if not (self.slots and ns.db.innervate and ns.db.innervateCheckMark) then return nil end
+    if not (self.slots and ns.db.innervate and ns.db.innervateCheckMark) or ns.db.innervateWatch == "SELF" then return nil end
     local spellID, spell, icon = self:Spell()
     if not spellID then return nil end
     for index, choice in ipairs(self:Ordered()) do
@@ -154,7 +157,7 @@ end
 
 -- By GUID, since party numbers can change under an open window.
 function Innervate:Choose(guid)
-    if not guid or ns.IsCombatLocked() then return false end
+    if not guid or ns.db.innervateWatch == "SELF" or ns.IsCombatLocked() then return false end
     for _, choice in ipairs(self:Ordered()) do
         if ns.Plain(UnitGUID(choice.unit)) == guid then
             ns.db.innervateTarget = choice.name
@@ -203,6 +206,7 @@ end
 -- surnames isn't documented, so ask the client which form finds this player.
 -- If none does, their party number has to do.
 function Innervate:Target(name, unit)
+    if unit == "player" then return unit end
     local guid = ns.Plain(UnitGUID(unit))
     if type(guid) ~= "string" then return unit end
     for _, form in ipairs({ name, (name:gsub(" ", "-")), (name:match("^%S+")) }) do
@@ -259,6 +263,7 @@ end
 -- A watched player's current party unit, which can change mid-fight.
 function Innervate:Unit(slot)
     if not slot.name then return nil end
+    if slot.unit == "player" then return "player" end
     local hidden = false
     for _, unit in ipairs(UNITS) do
         if UnitExists(unit) then
@@ -488,7 +493,7 @@ function Innervate:Create()
     for _, event in ipairs(LOOK_EVENTS) do pcall(events.RegisterEvent, events, event) end
     -- One listener per party slot: how many units one registration takes
     -- isn't documented.
-    for _, unit in ipairs(UNITS) do
+    for _, unit in ipairs({ "player", unpack(UNITS) }) do
         local listener = CreateFrame("Frame")
         for _, event in ipairs(UNIT_EVENTS) do pcall(listener.RegisterUnitEvent, listener, event, unit) end
         listener:SetScript("OnEvent", function() self:Update() end)
@@ -510,7 +515,7 @@ function Innervate:Create()
     -- while there's a tree to learn. Each answer refreshes the icons.
     if ns.TARGET == "Camelot" and C_Timer and C_Timer.NewTicker then
         C_Timer.NewTicker(TALENT_CHECK, function()
-            if ns.db.innervate and self:Spell() and not ns.IsCombatLocked() then self:Candidates() end
+            if ns.db.innervate and ns.db.innervateWatch ~= "SELF" and self:Spell() and not ns.IsCombatLocked() then self:Candidates() end
         end)
     end
 end
@@ -518,7 +523,7 @@ end
 -- ── Settings ───────────────────────────────────────────────────────────────
 
 local KEYS = { "innervate", "innervateTarget", "innervatePercent", "innervateIdleOpacity", "innervateSize",
-    "innervateShowName", "innervateEveryone", "innervateTalents", "innervateCheckMark", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
+    "innervateShowName", "innervateWatch", "innervateTalents", "innervateCheckMark", "innervateGrow", "innervateCombatOnly", "innervateLeaveForm" }
 
 function Innervate:BuildOptions(panel, y)
     local UI = ns.HammerCore.UI
@@ -527,15 +532,15 @@ function Innervate:BuildOptions(panel, y)
     local forever = ns.TARGET == "Camelot"
     local function percent(value) return value .. "%" end
     _, y = UI.Header(panel, "Innervate", y, self.ICON)
-    _, y = UI.Check(panel, "Offer Innervate", forever and "Brighten an icon when a party member runs low on mana, in and out of combat."
-        or "Brighten an icon when a healer in your party runs low on mana, in and out of combat.", y,
+    _, y = UI.Check(panel, "Offer Innervate", forever and "Brighten an icon when you or a party member runs low on mana, in and out of combat."
+        or "Brighten an icon when you or a healer in your party runs low on mana, in and out of combat.", y,
         get("innervate"), function(value)
             ns.db.innervate = value
             self:SetPreview(ns.HammerCore.Settings:IsShown())
         end)
-    _, y = UI.Check(panel, "Watch everyone", (forever and "One icon for each party member who uses mana." or "One icon for each healer in your party.")
-        .. " Turn this off to watch your first choice only.", y,
-        get("innervateEveryone"), set("innervateEveryone"))
+    _, y = UI.Dropdown(panel, "Watch", (forever and "Everyone is one icon for each party member who uses mana." or "Everyone is one icon for each healer in your party.")
+        .. " Myself only watches your own mana, even when you're solo, and your Innervate key casts on you.", y,
+        { "EVERYONE", "FIRST", "SELF" }, { "Everyone", "First choice only", "Myself only" }, get("innervateWatch"), set("innervateWatch"))
     _, y = UI.DynamicDropdown(panel, "First choice", "Who your Innervate key casts on. Their icon comes first too. "
         .. (forever and "Automatic puts healers first, then casters, then everyone else with mana. It" or "Automatic puts assigned healers first. It")
         .. " takes over when the player you pick isn't in your party.", y,

@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Me, myself and Innervate.** Druids can now keep it for themselves. Set **Watch** to **Myself only** under **Buffs > Innervate** and the icon follows your own mana, even when you're solo. It replaces the **Watch everyone** switch, and your old choice is kept.
+
 ## [1.20.0] - 2026-12-26
 
 - **Pick on someone your own size.** On Forever, buffs for low-level players and pets now use the highest rank they can take, so your level 40 Mark of the Wild no longer bounces off a level 12. Buffs with no rank low enough aren't offered. It's on by default: **Match rank to their level**, under **Buffs > Targets**.

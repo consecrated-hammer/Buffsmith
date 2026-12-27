@@ -50,7 +50,7 @@ ns.defaults = {
     displayRules = {},
     -- Retail's Innervate mostly belongs to healers, so it starts off there.
     innervate = ns.TARGET == "Camelot",
-    innervateEveryone = true,
+    innervateWatch = "EVERYONE", -- or FIRST, SELF
     innervateTarget = "AUTO",
     innervateTalents = true,
     innervateCheckMark = true,
@@ -97,6 +97,9 @@ function ns.InitConfig()
         BuffsmithDB.innervateIdleOpacity = oldIdle
     end
     BuffsmithDB.innervateIdle = nil
+    -- Watch everyone was a switch until 1.21.0.
+    if BuffsmithDB.innervateWatch == nil and BuffsmithDB.innervateEveryone == false then BuffsmithDB.innervateWatch = "FIRST" end
+    BuffsmithDB.innervateEveryone = nil
     BuffsmithDB.innervateOpacity = nil -- 1.20.0 dev builds only
     BuffsmithDB = copyDefaults(BuffsmithDB, ns.defaults)
     -- Older versions stored ignored and switched-off entries together. Keep
@@ -219,7 +222,7 @@ function ns.InitConfig()
         BuffsmithDB.palettePoint = { "CENTER", "CENTER", 0, -120 }
         BuffsmithDB.paletteAnchorVersion = nil
     end
-    for _, key in ipairs({ "innervate", "innervateEveryone", "innervateTalents", "innervateCheckMark", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
+    for _, key in ipairs({ "innervate", "innervateTalents", "innervateCheckMark", "innervateShowName", "innervateCombatOnly", "innervateLeaveForm" }) do
         if type(BuffsmithDB[key]) ~= "boolean" then BuffsmithDB[key] = ns.defaults[key] end
     end
     for key, range in pairs({ innervatePercent = { 5, 90 }, innervateIdleOpacity = { 0, 100 }, innervateSize = { 24, 96 } }) do
@@ -227,6 +230,7 @@ function ns.InitConfig()
         BuffsmithDB[key] = math.max(range[1], math.min(range[2], math.floor(value + 0.5)))
     end
     if type(BuffsmithDB.innervateTarget) ~= "string" or BuffsmithDB.innervateTarget == "" then BuffsmithDB.innervateTarget = "AUTO" end
+    if not ({ EVERYONE = true, FIRST = true, SELF = true })[BuffsmithDB.innervateWatch] then BuffsmithDB.innervateWatch = ns.defaults.innervateWatch end
     if not ({ RIGHT = true, LEFT = true, DOWN = true, UP = true })[BuffsmithDB.innervateGrow] then BuffsmithDB.innervateGrow = "RIGHT" end
     if not validPoint(BuffsmithDB.innervatePoint) then BuffsmithDB.innervatePoint = copyDefaults({}, ns.defaults.innervatePoint) end
     if ns.DisplayRules then ns.DisplayRules:Initialize(BuffsmithDB, existing) end

@@ -204,10 +204,23 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     I:Refresh()
     second.button.scripts.OnDragStop(second.button)
     equal(I.moving, nil, "drag saved"); equal(type(ns.db.innervatePoint[1]), "string", "position saved")
-    ns.db.innervateEveryone = false; I:Refresh()
+    ns.db.innervateWatch = "FIRST"; I:Refresh()
     equal(first.name, "Astre", "one player only"); equal(second.name, nil, "no second icon")
     equal(second.button:GetAttribute("type1"), nil, "second disarmed")
-    ns.db.innervateEveryone = true
+    -- Myself only: my mana, my cast, nobody else's.
+    local party = state.party
+    ns.db.innervateWatch = "SELF"; I:Refresh()
+    equal(first.name, "Tester", "watches me"); equal(second.name, nil, "and nobody else")
+    equal(button:GetAttribute("macrotext1"), "/cancelform [@player,help,nodead,form:1/2]\n/cast [@player,help,nodead] Anregen", "casts on me")
+    equal(I:Offer("party3"), nil, "nobody for CheckMark to offer"); equal(I:Choose("guid-party3"), false, "or choose")
+    fire(I, "PLAYER_REGEN_DISABLED"); state.combat, state.readUnit, button.visual.alpha = true, nil, nil
+    fire(I, "SPELL_UPDATE_COOLDOWN")
+    equal(state.readUnit, "player", "reads my mana in combat"); equal(button.visual.alpha, SECRET, "straight to the icon")
+    state.combat, state.party = false, {}
+    fire(I, "GROUP_ROSTER_UPDATE"); equal(first.name, "Tester", "works solo")
+    state.party = party
+    ns.db.innervateWatch = "EVERYONE"; I:Refresh()
+    equal(first.name, "Astre", "back to the party")
     state.party.party1 = nil; I:Refresh()
 
     -- Settings.
@@ -234,7 +247,7 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
 
     -- Settings page and key binding.
     local settings = ns.HammerCore.Settings
-    for _, label in ipairs({ "Offer Innervate", "Watch everyone", "First choice", "Extra icons go", "Offer below", "Idle opacity", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
+    for _, label in ipairs({ "Offer Innervate", "Watch", "First choice", "Extra icons go", "Offer below", "Idle opacity", "Only in combat", "Leave cat or bear form", "Re-centre Innervate" }) do
         settings:Show("Buffs", "Innervate")
         assert(settings:Focus("Buffs", label, "Innervate"), label .. " can be searched")
     end
@@ -254,6 +267,14 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(ns.db.innervateIdleOpacity, 0, "dev3's saved default is dropped")
     ns = load(toc, { innervateIdleOpacity = 20 })
     equal(ns.db.innervateIdleOpacity, 20, "a new 20% choice survives")
+
+    -- Watch everyone was a switch; turning it off meant first choice only.
+    for old, expected in pairs({ [true] = "EVERYONE", [false] = "FIRST" }) do
+        ns = load(toc, { innervateEveryone = old })
+        equal(ns.db.innervateWatch, expected, "old switch"); equal(ns.db.innervateEveryone, nil, "old switch removed")
+    end
+    ns = load(toc, { innervateWatch = "SELF" }); equal(ns.db.innervateWatch, "SELF", "choice kept")
+    ns = load(toc, { innervateWatch = "x" }); equal(ns.db.innervateWatch, "EVERYONE", "broken choice healed")
 
     -- Broken saved values heal; good ones survive.
     ns = load(toc, { innervatePercent = 400, innervateIdleOpacity = "x", innervateTarget = 5, innervatePoint = { "NOPE" }, innervateGrow = "SIDEWAYS", innervate = "yes", innervateSize = 60 })

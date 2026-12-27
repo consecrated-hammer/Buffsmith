@@ -97,6 +97,9 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.21.0", date = "2026-12-27", items = {
+        { title = "Me, myself and Innervate", text = "Druids can keep it for themselves. Set Watch to Myself only and the icon follows your own mana, even when you're solo.", kind = "new", page = "Buffs", tab = "Innervate" },
+    } },
     { version = "1.20.0", date = "2026-12-26", items = {
         { title = "Pick on someone your own size", text = "Buffs for low-level players and pets now use the highest rank they can take, so your best Mark of the Wild no longer bounces off a level 12.", client = "forever", kind = "new", page = "Buffs", tab = "Targets" },
         { title = "Now you see it", text = "Innervate icons stay hidden until someone runs low on mana. Turn up Idle opacity to see them all the time. Hidden icons can still be clicked, so park them somewhere you don't.", kind = "improved", page = "Buffs", tab = "Innervate" },

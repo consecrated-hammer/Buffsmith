@@ -44,6 +44,7 @@ Buffsmith shows the self-buffs, party buffs and consumables you're missing as a 
   death, flight-path, rested-area and meal rules.
 - **Innervate prompt.** Druids get a separate icon for each party member who
   uses mana, or each healer on Retail, where Innervate only works on healers.
+  Set **Watch** to **Myself only** to follow your own mana instead.
   Icons stay hidden until someone runs low, then appear, in combat too. Raise
   **Idle opacity** to keep them visible. A hidden icon can still be clicked, so
   place it away from where you click. Clicking one leaves cat or
