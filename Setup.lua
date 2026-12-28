@@ -99,6 +99,7 @@ end
 local WHATS_NEW = {
     { version = "1.21.0", date = "2026-12-27", items = {
         { title = "Me, myself and Innervate", text = "Druids can keep it for themselves. Set Watch to Myself only and the icon follows your own mana, even when you're solo.", kind = "new", page = "Buffs", tab = "Innervate" },
+        { title = "One elixir is plenty", text = "Elixirs, scrolls and flasks count as active however you used them: from your bags, an action bar or mid-fight.", kind = "improved" },
     } },
     { version = "1.20.0", date = "2026-12-26", items = {
         { title = "Pick on someone your own size", text = "Buffs for low-level players and pets now use the highest rank they can take, so your best Mark of the Wild no longer bounces off a level 12.", client = "forever", kind = "new", page = "Buffs", tab = "Targets" },

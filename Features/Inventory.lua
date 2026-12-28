@@ -88,10 +88,24 @@ local function flaskAura(aura)
         or (type(aura.name) == "string" and string.find(string.lower(aura.name), "flask", 1, true) ~= nil)
 end
 
+-- The buff an elixir, scroll or flask gives has the same ID as its use spell, so
+-- it's known without seeing it applied. A meal's use spell is only the eating,
+-- and weapon items are judged by the weapon.
+local USE_SPELL_IS_BUFF = { other = true, scroll = true, flask = true }
+local function useAura(item)
+    if not item or not USE_SPELL_IS_BUFF[item.category] or item.fishing or campRule(item.itemID) then return nil end
+    local getter = C_Item and C_Item.GetItemSpell or GetItemSpell
+    if type(getter) ~= "function" then return nil end
+    local ok, name, spellID = pcall(getter, item.itemID)
+    name, spellID = ok and ns.Plain(name), ok and tonumber(ns.Plain(spellID))
+    if type(name) ~= "string" or not spellID then return nil end
+    return { spellID = spellID, name = name }
+end
+
 function Inventory:LearnedAura(item)
     local mapping = item and ns.db.consumableAuras[item.itemID]
     if mapping and (campingAura(mapping.spellID) or (item.category == "food" and (mealAura(mapping) or classAura(mapping)))) then return nil end
-    return mapping
+    return mapping or useAura(item)
 end
 
 local function helpfulAuras()
@@ -620,15 +634,22 @@ function Inventory:FinishConsumableUse()
     C_Timer.After(0.5, function()
         if ns.IsCombatLocked() then return end
         local after = helpfulAuras()
+        local function learn(aura)
+            ns.db.consumableAuras[pending.itemID] = {
+                spellID = aura.spellID, name = aura.name, duration = aura.duration,
+            }
+            self.lastConsumableAura = "learned " .. tostring(aura.duration) .. " second effect"
+            self:Refresh()
+        end
+        -- The item's own buff counts even if it was already up, and comes before
+        -- anything else that landed in the same moment.
+        local own = useAura(pending)
+        own = own and after[own.spellID]
+        if own and own.duration > 0 then return learn(own) end
         for spellID, aura in pairs(after) do
             if not pending.before[spellID] and aura.duration > 0 and not campingAura(spellID)
                 and (pending.category ~= "food" or foodAura(aura)) then
-                ns.db.consumableAuras[pending.itemID] = {
-                    spellID = aura.spellID, name = aura.name, duration = aura.duration,
-                }
-                self.lastConsumableAura = "learned " .. tostring(aura.duration) .. " second effect"
-                self:Refresh()
-                return
+                return learn(aura)
             end
         end
         self.lastConsumableAura = "no new timed effect observed"

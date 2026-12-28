@@ -8,6 +8,7 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 - **Me, myself and Innervate.** Druids can now keep it for themselves. Set **Watch** to **Myself only** under **Buffs > Innervate** and the icon follows your own mana, even when you're solo. It replaces the **Watch everyone** switch, and your old choice is kept.
+- **One elixir is plenty.** Elixirs, scrolls and flasks now count as active however you used them: from your bags, an action bar or mid-fight. Buffsmith no longer asks for another while you've still got an hour left.
 
 ## [1.20.0] - 2026-12-26
 
