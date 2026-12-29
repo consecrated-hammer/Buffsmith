@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.21.1] - 2026-12-29
+
 - **That cat's not thirsty.** Innervate no longer lights up for a druid in cat or bear form who has plenty of mana. The game doesn't share their mana until they shift out, so the icon waits until then.
 
 ## [1.21.0] - 2026-12-28
