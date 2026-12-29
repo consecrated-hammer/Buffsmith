@@ -64,6 +64,8 @@ local function load(tocName, saved)
     C_CurveUtil = { CreateCurve = function()
         return { points = {}, SetType = function() end, AddPoint = function(self, x, y) self.points[#self.points + 1] = { x, y } end }
     end }
+    -- What each unit is showing: 0 mana, 1 rage, 3 energy.
+    UnitPowerType = function(unit) return state.power and state.power[unit] or 0 end
     UnitPowerPercent = function(unit, power, unmodified, curve)
         if state.readFails then error("restricted") end
         equal(power, 0, "reads mana, not energy"); equal(unmodified, false, "modified mana")
@@ -173,6 +175,22 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(values[#values], "Zap", "an absent choice stays listed")
     ns.db.innervateTarget = "AUTO"
 
+    -- The client has no mana for someone else in cat or bear form and reads it
+    -- as empty, so a full druid would light up.
+    state.cooldown = { isActive = false }
+    for form, power in pairs({ cat = 3, bear = 1 }) do
+        state.power = { party3 = power }
+        fire(I, "UNIT_POWER_UPDATE")
+        equal(button.visual.alpha, idle, "no prompt for a druid in " .. form .. " form")
+        equal(first.name, "Astre", "who keeps their icon")
+    end
+    state.power = { party3 = SECRET }
+    fire(I, "UNIT_POWER_UPDATE")
+    equal(button.visual.alpha, SECRET, "a hidden power type doesn't stop the prompt")
+    state.power = nil
+    fire(I, "UNIT_POWER_UPDATE")
+    equal(button.visual.alpha, SECRET, "back on their mana once they shift out")
+
     -- A mage and a boomkin, both low: an icon each, lit on their own mana.
     state.party = { party1 = { name = "Zap", class = forever and "MAGE" or "EVOKER" }, party2 = { name = "Smash", class = "WARRIOR" },
         party3 = { name = "Astre", class = "DRUID" } }
@@ -216,6 +234,10 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     fire(I, "PLAYER_REGEN_DISABLED"); state.combat, state.readUnit, button.visual.alpha = true, nil, nil
     fire(I, "SPELL_UPDATE_COOLDOWN")
     equal(state.readUnit, "player", "reads my mana in combat"); equal(button.visual.alpha, SECRET, "straight to the icon")
+    state.power, button.visual.alpha = { player = 3 }, nil
+    fire(I, "UNIT_DISPLAYPOWER")
+    equal(button.visual.alpha, SECRET, "my own mana reads in cat form too")
+    state.power = nil
     state.combat, state.party = false, {}
     fire(I, "GROUP_ROSTER_UPDATE"); equal(first.name, "Tester", "works solo")
     state.party = party

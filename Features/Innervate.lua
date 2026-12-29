@@ -277,6 +277,16 @@ function Innervate:Unit(slot)
     return hidden and UnitExists(slot.unit) and slot.unit or nil
 end
 
+-- The client only has another player's mana while it's the power they show. In
+-- cat or bear form it reads as empty, which would light the icon for someone
+-- who's full. Your own mana always reads.
+local function manaHidden(unit, mana)
+    if unit == "player" or not UnitPowerType then return false end
+    local ok, power = pcall(UnitPowerType, unit)
+    power = ok and ns.Plain(power)
+    return type(power) == "number" and power ~= mana
+end
+
 function Innervate:UpdateSlot(slot, ready)
     local icon, visual = slot.button.icon, slot.button.visual
     if self.preview and not ns.IsCombatLocked() then
@@ -305,6 +315,7 @@ function Innervate:UpdateSlot(slot, ready)
     local mana = Enum and Enum.PowerType and Enum.PowerType.Mana or 0
     -- No reading means no prompt. A stuck bright icon would only cry wolf.
     if not curve then slot.lastRead = "no curve support"; visual:SetAlpha(idle); return end
+    if manaHidden(unit, mana) then slot.lastRead = "hidden by their form"; visual:SetAlpha(idle); return end
     local ok, problem = pcall(function()
         visual:SetAlpha(UnitPowerPercent(unit, mana, false, curve))
     end)

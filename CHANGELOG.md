@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **That cat's not thirsty.** Innervate no longer lights up for a druid in cat or bear form who has plenty of mana. The game doesn't share their mana until they shift out, so the icon waits until then.
+
 ## [1.21.0] - 2026-12-28
 
 - **Me, myself and Innervate.** Druids can now keep it for themselves. Set **Watch** to **Myself only** under **Buffs > Innervate** and the icon follows your own mana, even when you're solo. It replaces the **Watch everyone** switch, and your old choice is kept.
