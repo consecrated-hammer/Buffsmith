@@ -97,6 +97,10 @@ end
 -- HammerCore's tools/whatsnew_check.py fails the release without one. A
 -- `page` adds a link to that settings page.
 local WHATS_NEW = {
+    { version = "1.22.0", date = "2026-12-30", items = {
+        { title = "Buffed to a shine", text = "Buffsmith's settings come in twelve themes, from leafy Ivy to gnomish Cog. Pick one from Theme at the bottom of the window. Your buff bar looks the same as ever.", kind = "new" },
+        { title = "Home colours", text = "Your window starts in your race's own theme, such as Moonwell for night elves or Zephyr for Skyborne. Any theme you pick replaces it.", client = "forever", kind = "new" },
+    } },
     { version = "1.21.1", date = "2026-12-29", items = {
         { title = "That cat's not thirsty", text = "Innervate no longer lights up for a druid in cat or bear form who has plenty of mana. The icon waits until they shift out.", kind = "fix", page = "Buffs", tab = "Innervate" },
     } },
@@ -280,6 +284,8 @@ HC:Init({
         }, "\n")
     end,
     diagnostics = function() return ns.Diagnostics:Report() end,
+    -- Painted window themes; the player picks in the settings footer.
+    skins = { default = "ivy" },
     whatsNew = WHATS_NEW,
     about = {
         note = "FROM THE FORGE",

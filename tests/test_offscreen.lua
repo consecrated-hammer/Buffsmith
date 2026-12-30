@@ -26,7 +26,7 @@ for _,target in ipairs({"Retail","Forever"}) do
     local preview=CreateFrame("Frame",nil,UIParent);preview:Hide()
     ns.Preview={frame=preview,settingsMode=false}
     local resets=0
-    ns.HC:Init({name="Buffsmith",command="buffsmith",db=function()return ns.db end,
+    ns.HC:Init({name="Buffsmith",command="buffsmith",db=function()return ns.db end,skins={default="ivy"},
         resetPosition=function() resets=resets+1;box(bar,900,450,1100,650) end})
     assert(loadfile("UI/Offscreen.lua"))("Buffsmith",ns)
     local guard=ns.Offscreen
@@ -97,5 +97,16 @@ for _,target in ipairs({"Retail","Forever"}) do
     guard:Watch(late);eq(late.scripts.OnShow,script,"late frame hook is idempotent")
     late:Hide();timers={};guard.queued=false;late:Show()
     eq(#timers,1,"lazy frame creation covered")
+    -- Changing the theme rebuilds the prompt, still open, and back again.
+    box(bar,4146,500,4300,700);box(handle,4146,702,4158,712)
+    guard.snoozedSignature=nil;guard:Check()
+    local first=guard.prompt
+    eq(first:IsShown(),true,"prompt open for the theme change")
+    eq(ns.HC.Skin.Choose("forge"),true,"theme changes")
+    eq(guard.prompt~=first,true,"prompt rebuilt");eq(guard.prompt:IsShown(),true,"and open")
+    eq(first:IsShown(),false,"old prompt put away")
+    guard.cancel.scripts.OnClick();eq(guard.prompt:IsShown(),false,"its buttons work")
+    ns.HC.Skin.Choose("ivy");eq(guard.prompt,first,"first prompt comes back")
+    eq(first:IsShown(),false,"and stays closed")
 end
 io.write("Off-screen prompt: "..count.." checks passed\n")

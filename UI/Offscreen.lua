@@ -88,9 +88,14 @@ function Guard:BuildPrompt()
         if not self.silentHide then self.snoozedSignature=self.openSignature end
         self.openSignature=nil
     end)
-    if UISpecialFrames then UISpecialFrames[#UISpecialFrames+1]="BuffsmithOffscreenPrompt" end
+    HC.CloseOnEscape(prompt)
     self:Hide(true)
 end
+-- Changing the theme rebuilds the prompt in the new one.
+ns.HC.Skin.Own({ owner=Guard, fields={"prompt","check","reset","cancel"},
+    shown=function() return Guard.prompt and Guard.prompt:IsShown() or false end,
+    hide=function() Guard:Hide(true) end,
+    show=function() Guard:Check() end })
 function Guard:Check()
     if not ns.db then return end
     if ns.IsCombatLocked() then self:Hide(true); return end

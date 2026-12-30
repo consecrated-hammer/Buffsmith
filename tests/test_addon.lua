@@ -572,7 +572,7 @@ end
 
 -- Every page also builds under HammerCore's Classic theme.
 for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
-    local ns = loadAddon(toc, { hammerCore = { theme = "classic" } })
+    local ns = loadAddon(toc, { hammerCore = { theme = "classic", skin = "plain" } })
     local HC = ns.HammerCore
     -- Classic is switched off for players until it is reworked; keep it building.
     HC.Theme.registry.classic.available = true
