@@ -181,7 +181,9 @@ logout. An accepted emote API call still needs an in-game delivery check.
 
 Install, then type `/buffsmith` (or `/bs`) for settings. **Show live preview**, at the top of Appearance, Buffs and Consumables, draws sample icons in a separate preview, so you can check the layout without removing your buffs. Drag it near a settings edge to snap it alongside, or drag away to detach. Visibility > Settings window has **Snap preview to settings**. The settings preview keeps its own position and closes with settings; `/buffsmith preview` with settings closed still lets you place the real bar.
 
-With Masque enabled, choose **Masque** under **Appearance → Icon style** and pick
+**Appearance → Icon style** changes the look of the bar, its flyouts and
+Innervate: Soft, Thin, Pixel, Dark, Class colour or Bold.
+With Masque enabled, choose **Masque** there and pick
 the ready bar's skin in `/msq`. Its flyouts and preview share the skin.
 Faded health and mana recovery reminders keep their built-in art.
 
@@ -204,6 +206,8 @@ The core pages are **Buffs**, **Consumables**, **Key Bindings**, **Appearance**,
 **Reminders** for self-buffs and thresholds, **Targets** for recipients and party
 coverage, and **Tracking** for your tracking spells. **Show food after standing still** is
 on Consumables.
+
+**Theme**, at the bottom of the settings window, has twelve looks to choose from, or **Random**. On WoW Forever it starts matched to your race.
 
 Search finds dynamic buff and bag-item rows, reminder thresholds, ignored entries
 and the Next buff key. Settings that depend on a disabled feature stay searchable;
