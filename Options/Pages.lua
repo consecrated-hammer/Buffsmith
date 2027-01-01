@@ -514,6 +514,11 @@ end
 local function buildReminders(panel, y)
     _, y = UI.Header(panel, "Your buffs", y, ICONS.detected)
     _, y = UI.Text(panel, "Buffsmith found these on this character. Short ones start switched off.", y)
+    if ns.Blessings and ns.Blessings:Enabled() then
+        _, y = UI.Check(panel, "Keep my active seal",
+            "Any active seal counts, so swapping seals for Judgement doesn't prompt you. Turn this off to be reminded whenever the seal you picked below isn't the one you have up.", y,
+            function() return ns.db.keepSeal ~= false end, function(value) ns.Set("keepSeal", value) end)
+    end
     if ns.DisplayRules then _, y = ns.DisplayRules:RecommendedButton(panel, y) end
     local heading = reminderHeading(panel, y)
     local listTop, pool, link = y, rowPool(panel), ignoredLink(panel)
@@ -531,6 +536,7 @@ local function buildReminders(panel, y)
                 end
             end
         end
+        ns.db.keepSeal = true
         ns.RefreshAll()
     end, "Reset reminders")
     local function layout()

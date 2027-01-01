@@ -247,7 +247,9 @@ end
 -- Retail replaces both catalogues; Forever keeps its own.
 do
     local forever, retail = load("Camelot"), load("Mainline")
-    equal(forever.SELF_BUFFS.PALADIN[9].label, "Blessing of Might", "Forever keeps the Camelot Paladin table")
+    local camelot = {}
+    for _, entry in ipairs(forever.SELF_BUFFS.PALADIN) do camelot[entry.label] = true end
+    equal(camelot["Blessing of Might"], true, "Forever keeps the Camelot Paladin table")
     equal(#retail.SELF_BUFFS.PALADIN, 4, "Retail replaces the Paladin table")
     equal(retail.SELF_BUFFS.EVOKER[1].label, "Blessing of the Bronze", "Retail adds Evoker")
     equal(retail.PARTY_BUFFS.PALADIN, nil, "Retail replaces party coverage")
@@ -323,6 +325,48 @@ do
     db.buffDurations[20154] = nil
     equal(ns.Actions:ReminderFor(seal), "Short duration", "settings explain the default")
     SPELL_NAMES[20154] = nil
+end
+
+-- Every known seal is a choice, one at a time, and all start off.
+do
+    local names = { [20154] = "Seal of Righteousness", [20288] = "Seal of Righteousness", [21082] = "Seal of the Crusader",
+        [1311649] = "Seal of Fury", [1311656] = "Seal of Fury", [20163] = "Seal of Fury", [20164] = "Seal of Justice" }
+    for id, name in pairs(names) do SPELL_NAMES[id] = name end
+    playerClass, knownIDs = "PALADIN", {}
+    book = {}
+    for _, id in ipairs({ 20154, 20288, 21082, 1311649, 1311656, 20163, 20164 }) do
+        book[#book + 1] = { spellID = id, itemType = 1, name = names[id] }
+    end
+    local db = { excludedBuffs = { [20154] = true }, preferred = {}, groupOff = {} }
+    local ns = load("Camelot", db)
+    local seals, count = byLabel(ns.KnownSelfBuffCandidates()), 0
+    for name in pairs(seals) do if name:find("^Seal") then count = count + 1 end end
+    equal(count, 4, "every learned seal is listed once, unlearned ones aren't")
+    equal(seals["Seal of Fury"].castID, 20163, "Fury's highest rank wins over its higher-numbered early ranks")
+    equal(seals["Seal of Righteousness"].castID, 20288, "the highest learned Righteousness is used")
+    equal(ns.SelectedInGroup("paladin-seal"), nil, "no seal is picked by default")
+
+    local function offered()
+        local found
+        for _, entry in ipairs(ns.KnownSelfBuffs()) do
+            if entry.group == "paladin-seal" then
+                assert(not found, "only one seal is ever offered")
+                found = entry
+            end
+        end
+        return found
+    end
+    ns.ToggleGroupMember(seals["Seal of the Crusader"])
+    equal(offered().spellID, 21082, "the picked seal is offered")
+    equal(#offered().members, 4, "any active seal counts by default")
+    ns.ToggleGroupMember(seals["Seal of Fury"])
+    equal(ns.SelectedInGroup("paladin-seal"), 1311649, "picking another seal replaces the first")
+    db.keepSeal = false
+    equal(offered().members, nil, "with Keep my active seal off, only the picked seal counts")
+    ns.ToggleGroupMember(seals["Seal of Fury"])
+    equal(offered(), nil, "switching the picked seal off stops seal reminders")
+    for id in pairs(names) do SPELL_NAMES[id] = nil end
+    book = nil
 end
 
 -- Shift-right-click ignores items and spells lastingly; notices only dismiss.

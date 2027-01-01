@@ -40,6 +40,7 @@ ns.defaults = {
     ignoredBuffs = {},
     ignoredConsumables = {},
     groupOff = {},
+    keepSeal = true,
     buffDurations = {},
     categories = { food = true, scroll = true, flask = true, other = true, weapon = true },
     clickOnlyCategories = {},
@@ -184,6 +185,7 @@ function ns.InitConfig()
     if type(BuffsmithDB.showPartyBuffs) ~= "boolean" then BuffsmithDB.showPartyBuffs = true end
     if type(BuffsmithDB.skipPvPWhileUnflagged) ~= "boolean" then BuffsmithDB.skipPvPWhileUnflagged = true end
     if type(BuffsmithDB.matchBuffRank) ~= "boolean" then BuffsmithDB.matchBuffRank = true end
+    if type(BuffsmithDB.keepSeal) ~= "boolean" then BuffsmithDB.keepSeal = true end
     if type(BuffsmithDB.showPartyCoverage) ~= "boolean" then BuffsmithDB.showPartyCoverage = true end
     if type(BuffsmithDB.showTooltip) ~= "boolean" then BuffsmithDB.showTooltip = true end
     if type(BuffsmithDB.tooltipSpellDescriptions) ~= "boolean" then BuffsmithDB.tooltipSpellDescriptions = false end

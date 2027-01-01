@@ -7,6 +7,8 @@ and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- **Seal the deal.** Forever paladins can now choose any seal they know for reminders, not just Righteousness. Pick one under **Buffs > Reminders**. Swapping seals for Judgement won't prompt you unless you turn off **Keep my active seal**.
+
 ## [1.22.0] - 2026-12-31
 
 - **Buffed to a shine.** Buffsmith's settings come in twelve themes: Ivy, Moonwell, Stable, Forge, Crypt, Tusk, Castle, Cog, Voodoo, Totem, Zephyr, and Plain for the minimalists. Switch whenever you like from **Theme** at the bottom of the window, or pick **Random** for a new look every time you open it. Your buff bar looks the same as ever.

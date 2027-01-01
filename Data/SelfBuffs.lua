@@ -51,7 +51,23 @@ ns.SELF_BUFFS = {
         { spellID = 19876, auraID = 19876, label = "Shadow Resistance Aura", permanent = true, group = "paladin-aura" },
         { spellID = 19888, auraID = 19888, label = "Frost Resistance Aura", permanent = true, group = "paladin-aura" },
         { spellID = 19891, auraID = 19891, label = "Fire Resistance Aura", permanent = true, group = "paladin-aura" },
-        { spellID = 20154, auraID = 20154, label = "Seal of Righteousness", short = true },
+        -- One seal at a time, each lasting 30 seconds.  Rank IDs are from
+        -- Forever's game data, in level order: Fury's first two ranks were
+        -- added later and carry higher IDs than the rest.
+        { spellID = 20154, ids = { 20154, 21084, 20287, 20288, 20289, 20290, 20291, 20292, 20293 }, auraID = 20154,
+            label = "Seal of Righteousness", short = true, group = "paladin-seal" },
+        { spellID = 21082, ids = { 21082, 20162, 20305, 20306, 20307, 20308 }, auraID = 21082,
+            label = "Seal of the Crusader", short = true, group = "paladin-seal" },
+        { spellID = 1311649, ids = { 1311649, 1311656, 20163, 20419, 20421, 20422, 20423 }, auraID = 1311649,
+            label = "Seal of Fury", short = true, group = "paladin-seal" },
+        { spellID = 20375, ids = { 20375, 20915, 20918, 20919, 20920 }, auraID = 20375,
+            label = "Seal of Command", short = true, group = "paladin-seal" },
+        { spellID = 20164, auraID = 20164, label = "Seal of Justice", short = true, group = "paladin-seal" },
+        { spellID = 20165, ids = { 20165, 20347, 20348, 20349 }, auraID = 20165,
+            label = "Seal of Light", short = true, group = "paladin-seal" },
+        { spellID = 20166, ids = { 20166, 20356, 20357 }, auraID = 20166,
+            label = "Seal of Wisdom", short = true, group = "paladin-seal" },
+        { spellID = 407798, auraID = 407798, label = "Seal of Martyrdom", short = true, group = "paladin-seal" },
         -- A paladin maintains one of their own blessings per target.  Rank
         -- IDs above rank 1 are unverified on Forever, so the spellbook name
         -- resolves the learned rank there instead of an assumed list.
@@ -95,11 +111,11 @@ ns.SELF_BUFFS = {
     },
 }
 
--- Families where only one member can be active (paladin auras, hunter
--- aspects).  Settings show them as a
+-- Families where only one member can be active (paladin auras and seals,
+-- hunter aspects).  Settings show them as a
 -- single choice: switching one member on switches the rest off, and
 -- switching the chosen member off turns the family off without ignoring it.
-ns.EXCLUSIVE_GROUPS = { ["paladin-aura"] = true, ["hunter-aspect"] = true }
+ns.EXCLUSIVE_GROUPS = { ["paladin-aura"] = true, ["hunter-aspect"] = true, ["paladin-seal"] = true }
 
 -- Recovery abilities are learned-spell gated, not inferred from race names.
 ns.RECOVERY_SPELLS = {
@@ -214,7 +230,11 @@ end
 -- Whether one spell ID is a later rank than another.  IDs usually rise with
 -- rank, but not always: Mark of the Wild rank 4 (5234) is below rank 3 (6756).
 local function laterRank(entry, spellID, than)
-    local a, b = rankIndex(entry, spellID), rankIndex(entry, than)
+    local a, b
+    for index, id in ipairs(rankIDs(entry)) do
+        if id == spellID then a = index end
+        if id == than then b = index end
+    end
     if a and b then return a > b end
     return spellID > than
 end
@@ -396,7 +416,10 @@ function ns.KnownSelfBuffs()
         if group.members then
             if group.offered then
                 local offered = group.offered
-                if ns.EXCLUSIVE_GROUPS[offered.group] and preferred[offered.group] == offered.spellID then
+                -- Seals are swapped on purpose (Crusader, Judgement, then
+                -- another), so any active seal counts unless that's off.
+                local keep = offered.group == "paladin-seal" and not (ns.db and ns.db.keepSeal == false)
+                if not keep and ns.EXCLUSIVE_GROUPS[offered.group] and preferred[offered.group] == offered.spellID then
                     -- A chosen aura or aspect is the one wanted: another
                     -- member being active still prompts a switch.
                     offered.members = nil
