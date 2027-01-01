@@ -234,11 +234,30 @@ function B:BuildOptions(panel, y)
     end
     local layout, furyOption, druidOpen
     local druidRows = {}
+    local owner = panel.hcHeaderOwner or panel
     local function changed()
         ns.RefreshAll()
         panel.hcRefreshAll()
     end
-    local owner = panel.hcHeaderOwner or panel
+    -- What's offered and when, below the priorities. It moves as they open and close.
+    local reminders = CreateFrame("Frame", nil, panel)
+    reminders:SetSize(UI.CONTENT_WIDTH + UI.PAD * 2, 30)
+    reminders.hcHeaderOwner = owner
+    reminders.hcRefresh, reminders.hcRefreshAll = panel.hcRefresh, panel.hcRefreshAll
+    UI.Header(reminders, "Reminders", -4)
+    local pool = ns.ReminderRows(panel)
+    local ruleHeading = UI.FontString(panel, "GameFontHighlightSmall", "muted")
+    ruleHeading:SetText("When to show")
+    local reset = UI.PageReset(panel, y, function()
+        local current = self:Config()
+        ns.db.blessings = { automatic = true, keepActive = true, druidTalents = current.druidTalents,
+            druidAssignments = current.druidAssignments, orders = {} }
+        for id in pairs(valid) do
+            ns.db.excludedBuffs[id] = nil
+            ns.db.ignoredBuffs[id] = nil
+        end
+        ns.RefreshAll()
+    end, "Reset blessing priorities")
     local function row(key, label)
         if rows[key] then UI.RegisterRow(panel, rows[key], label); return rows[key] end
         local frame = CreateFrame("Frame", nil, panel)
@@ -312,7 +331,6 @@ function B:BuildOptions(panel, y)
         end
         for _, frame in pairs(rows) do
             frame:Hide()
-            if frame.rules then frame.rules:Hide() end
             if frame.searchLabel and owner.hcRows then owner.hcRows[frame.searchLabel] = nil end
         end
         if owner.hcRows then
@@ -390,49 +408,49 @@ function B:BuildOptions(panel, y)
                 at = place(manual, at) - 12
             end
         end
-        local fury
-        for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do if entry.spellID == 25780 then fury = entry end end
+        local fury, offered = nil, {}
+        for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
+            if entry.spellID == 25780 then fury = entry
+            elseif entry.group == "paladin-blessing" then offered[#offered + 1] = entry end
+        end
+        pool:Begin()
+        reminders:SetShown(fury ~= nil or #offered > 0)
+        if fury or #offered > 0 then
+            at = at - 16
+            reminders:ClearAllPoints()
+            reminders:SetPoint("TOPLEFT", 0, at)
+            at = at - reminders:GetHeight()
+        end
         if fury then
             if not furyOption then
                 furyOption = UI.Check(panel, FURY_OPTION,
-                    "Show a reminder when Righteous Fury is missing. Enable this when tanking; it increases your threat. Off by default.", at - 10,
+                    "Show a reminder when Righteous Fury is missing. Enable this when tanking; it increases your threat. Off by default.", at,
                     function() return not ns.IsBuffExcluded(fury) end,
                     function(value) ns.db.excludedBuffs[25780] = not value; ns.RefreshAll() end)
             end
             UI.RegisterRow(panel, furyOption, FURY_OPTION)
-            place(furyOption, at - 10)
-            at = at - 14 - furyOption:GetHeight()
+            place(furyOption, at)
+            at = at - furyOption:GetHeight() - 4
+            -- When to show it only matters once it's on.
+            if not ns.IsBuffExcluded(fury) then offered[#offered + 1] = fury end
         end
-        if ns.DisplayRules then
-            for _, entry in ipairs(ns.KnownSelfBuffCandidates()) do
-                if entry.group == "paladin-blessing" or entry.spellID == 25780 then
-                    local heading = row("rules:" .. entry.spellID, entry.name .. " display rules")
-                    heading.label:SetText(entry.name)
-                    heading.label:SetWidth(UI.CONTENT_WIDTH - 178)
-                    local rowAt = at
-                    at = place(heading, at)
-                    if not heading.rules then heading.rules = ns.DisplayRules:CreateControl(panel, entry, entry.name, heading, 0, true) end
-                    heading.rules:ClearAllPoints(); heading.rules:SetPoint("TOPLEFT", 0, rowAt)
-                    heading.rules:Show()
-                    at = at - heading.rules:Layout()
-                end
+        ruleHeading:SetShown(#offered > 0)
+        if #offered > 0 then
+            ruleHeading:ClearAllPoints()
+            ruleHeading:SetPoint("TOPLEFT", UI.PAD + UI.CONTENT_WIDTH - 156, at - 6)
+            at = at - 24
+            for _, entry in ipairs(offered) do
+                at = pool:Place(entry.spellID, at, function()
+                    return { label = entry.name, icon = entry.icon, when = entry, permanent = true,
+                        hint = "Choose when Buffsmith offers this." }
+                end)
             end
         end
-        local reset = row("reset", "Reset blessing priorities")
-        if not reset.button then
-            reset.button = button(reset, "Reset blessing priorities", 210, function()
-                local current = self:Config()
-                ns.db.blessings = { automatic = true, keepActive = true, druidTalents = current.druidTalents,
-                    druidAssignments = current.druidAssignments, orders = {} }
-                for id in pairs(valid) do
-                    ns.db.excludedBuffs[id] = nil
-                    ns.db.ignoredBuffs[id] = nil
-                end
-                changed()
-            end)
-            reset.button:SetPoint("LEFT", 0, 0)
-        end
-        at = place(reset, at - 10)
+        -- While Fury is off, searching for its rule goes to the switch.
+        if pool.frames[25780] then pool.frames[25780].hcParentRow = furyOption end
+        reset:ClearAllPoints()
+        reset:SetPoint("TOPLEFT", UI.PAD, at - 10)
+        at = at - 38
         panel.hcSetBottom(at - 10)
         return at - 10
     end

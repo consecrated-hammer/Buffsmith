@@ -379,6 +379,24 @@ do
     local _, blessingX = automatic:GetPoint()
     equal(fury:GetParent(), automatic:GetParent(), "Fury uses the normal settings row parent")
     equal(furyX, blessingX, "Fury lines up with the other blessing settings")
+    -- The list at the bottom: each blessing once, and Fury only while it's on.
+    local function ruleRow(name)
+        local selector = body.hcRows[name .. ": When to show"]
+        return selector and selector:GetParent().hcParentRow
+    end
+    local might, wisdom = assert(ruleRow("Blessing of Might")), assert(ruleRow("Blessing of Wisdom"))
+    local _, _, mightY = might:GetPoint()
+    local _, _, wisdomY = wisdom:GetPoint()
+    assert(math.abs(mightY - wisdomY) >= might:GetHeight(), "blessing rows don't overlap")
+    wow.Click(might)
+    equal(ns.db.excludedBuffs[19740], nil, "clicking a blessing's row changes nothing")
+    equal(ruleRow("Righteous Fury"), nil, "no Fury rule while its reminder is off")
+    wow.Click(fury.hcCheckbox)
+    settings:Show("Buffs", "Paladin Blessings")
+    equal(ruleRow("Righteous Fury"):IsShown(), true, "Fury's rule appears with its reminder")
+    wow.Click(fury.hcCheckbox)
+    settings:Show("Buffs", "Paladin Blessings")
+    equal(settings:Focus("Buffs", "Righteous Fury: When to show", "Paladin Blessings"), fury, "Fury's hidden rule leads to its switch")
     local druidOption = "Match Druid blessings to talents"
     equal(#settings:Search(druidOption, 1000), 0, "talent matching starts collapsed")
     assert(settings:Focus("Buffs", "Druid blessing assignments", "Paladin Blessings"))
@@ -418,9 +436,10 @@ do
     equal(#settings:Search(druidOption, 1000), 0, "collapse hides the talent switch and assignments")
     options.scripts.OnClick(options)
     equal(balance.button.text, "Kings", "reopening retains the assignment")
-    local blessingReset = body.hcRows["Reset blessing priorities"].button
+    local blessingReset = body.hcRows["Reset blessing priorities"]
     ns.db.excludedBuffs[19742], ns.db.ignoredBuffs[19742] = true, true
     blessingReset.scripts.OnClick(blessingReset)
+    wow.Click(ns.HammerCore.Dialog.frame.accept)
     equal(ns.db.blessings.druidTalents, true, "reset priorities keeps the opt-in")
     equal(ns.db.blessings.druidAssignments.BALANCE, 20217, "reset priorities keeps custom assignments")
     equal(ns.db.ignoredBuffs[19742], nil, "reset priorities restores ignored blessings")
@@ -526,12 +545,11 @@ for _, toc in ipairs({ "Buffsmith.toc", "Buffsmith_Camelot.toc" }) do
     equal(frame:GetHeight(), collapsed, "preset collapses custom controls")
     R:Set({kind='category',category='food'}, 'CUSTOM')
     settings:Show("Consumables")
-    local customHeight = frame:GetHeight()
-    local stringHeight = frame.summary.GetStringHeight
-    frame.summary.GetStringHeight = function() return 80 end
-    settings:Show("Consumables")
-    assert(frame:GetHeight() > customHeight, "wrapped custom summary expands its available height")
-    frame.summary.GetStringHeight = stringHeight
+    local _, rowX = frame.hcParentRow:GetPoint()
+    local _, childX = world:GetPoint()
+    assert(childX > rowX and frame.line:IsShown(), "custom switches sit indented under their reminder")
+    equal(childX + world:GetWidth(), rowX + frame.hcParentRow:GetWidth(), "custom switches end at the reminder's right edge")
+    if selector.hcStripe then equal(selector.hcStripe:IsShown(), false, "the selector paints no stripe past its row") end
     R:Set({kind='category',category='food'}, 'INSTANCES')
     settings:Show("Consumables")
     equal(settings:Focus("Consumables", "Food: Open world"), selector, "hidden custom setting focuses its selector")

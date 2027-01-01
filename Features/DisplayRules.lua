@@ -143,10 +143,12 @@ function R:RecommendedButton(panel, y)
     end, "Apply the recommended When to show rules without changing enabled reminders, recipients or thresholds.", nil, 270)
 end
 
--- Each reminder owns a compact rule selector. Only Custom expands the location
--- controls; inline selectors explain inherited category rules in their tooltip.
-function R:CreateControl(panel, entry, label, parentRow, indent, inline)
-    local UI = ns.HammerCore.UI
+-- The selector at the right of a reminder's row. Choosing Custom opens its
+-- location switches underneath, indented beside a line so they read as part of
+-- that reminder rather than as more settings in the list.
+local CHILD_HEIGHT, CHILD_INDENT = 32, 24
+function R:CreateControl(panel, entry, label, parentRow, indent)
+    local UI, T = ns.HammerCore.UI, ns.HammerCore.Theme
     local frame = CreateFrame("Frame", nil, panel)
     indent = indent or 0
     frame:SetSize(UI.CONTENT_WIDTH + UI.PAD * 2 - indent, 1)
@@ -154,7 +156,6 @@ function R:CreateControl(panel, entry, label, parentRow, indent, inline)
     frame.hcHeaderOwner = panel.hcHeaderOwner or panel
     frame.hcRefresh, frame.hcRefreshAll = panel.hcRefresh, panel.hcRefreshAll
     frame.hcParentRow = parentRow
-    local width = UI.CONTENT_WIDTH - indent
     local suffix = entry.kind == "item" and (" (item " .. entry.itemID .. ")") or ""
     local prefix = label .. suffix
     local values = entry.kind == "item" and { "INHERIT", "ALWAYS", "INSTANCES", "READY", "CUSTOM" } or { "ALWAYS", "INSTANCES", "READY", "CUSTOM" }
@@ -167,63 +168,58 @@ function R:CreateControl(panel, entry, label, parentRow, indent, inline)
             local own = self:Own(entry)
             return type(own) == "table" and "CUSTOM" or own or (entry.kind == "item" and "INHERIT" or "ALWAYS")
         end,
-        function(value) self:Set(entry, value); self:Refresh() end, width)
-    if dropdown.Title then dropdown.Title:SetText("When to show") end
-    if inline then
-        if dropdown.Title then dropdown.Title:Hide() end
-        dropdown:ClearAllPoints()
-        dropdown:SetPoint("RIGHT", parentRow, "RIGHT", -6, 0)
-        dropdown:SetSize(160, parentRow:GetHeight())
-        selector:ClearAllPoints()
-        selector:SetPoint("RIGHT", dropdown, "RIGHT", 0, 0)
-        selector:SetSize(160, 26)
-        UI.AttachHint(selector, prefix .. ": When to show", function()
-            return R:Describe(entry) .. "\nLocations and ready-check conditions must both match. Ready checks last 15 seconds."
-        end)
-    end
-    local summary = UI.FontString(frame, "GameFontHighlightSmall", "muted")
-    summary:SetPoint("TOPLEFT", UI.PAD + 2, at - 2)
-    summary:SetWidth(width - 4)
-    summary:SetWordWrap(true)
-    summary:SetHeight(30)
-    local summaryAt = at
-    local base = at - 34
+        function(value) self:Set(entry, value); self:Refresh() end)
+    dropdown.Title:Hide()
+    -- The reminder's own row has a stripe. This one would run past its right edge.
+    if dropdown.hcStripe then dropdown.hcStripe:Hide() end
+    dropdown:ClearAllPoints()
+    dropdown:SetPoint("RIGHT", parentRow, "RIGHT", -6, 0)
+    dropdown:SetSize(160, parentRow:GetHeight())
+    selector:ClearAllPoints()
+    selector:SetPoint("RIGHT", dropdown, "RIGHT", 0, 0)
+    selector:SetSize(160, 26)
+    UI.AttachHint(selector, prefix .. ": When to show", function()
+        return R:Describe(entry) .. "\nLocations and ready-check conditions must both match. Ready checks last 15 seconds."
+    end)
     local children = {}
     for _, info in ipairs({ locations[1], locations[2], locations[3], locations[4], { "ready", "Only during ready checks" } }) do
         local key, title = info[1], info[2]
         local row
         row, at = UI.Check(frame, prefix .. ": " .. title,
             key == "ready" and "Require a ready check within the last 15 seconds, in a selected location." or "Allow reminders in this location.",
-            base - #children * UI.CELL_H,
+            at,
             function() local custom = self:Snapshot(self:Effective(entry)); return custom[key] == true end,
             function(value)
                 local custom = self:Snapshot(self:Effective(entry)); custom[key] = value
                 self:Set(entry, custom); self:Refresh()
-            end, width)
-        if row.hcCheckbox and row.hcCheckbox.Text then row.hcCheckbox.Text:SetText(title) end
+            end)
+        row.hcCheckbox.Text:SetText(title)
+        if row.hcStripe then row.hcStripe:Hide() end
+        row:SetSize(UI.CONTENT_WIDTH - indent - CHILD_INDENT, CHILD_HEIGHT)
         row.hcParentRow = dropdown
         children[#children + 1] = row
     end
+    local line = T.Fill(frame:CreateTexture(nil, "ARTWORK"), "edge")
+    line:SetWidth(2)
+    line:SetHeight(#children * CHILD_HEIGHT)
+    frame.line = line
+    -- Returns the height added below the reminder's row.
     function frame:Layout()
         local custom = type(R:Own(entry)) == "table"
-        summary:SetText(R:Describe(entry))
-        local textHeight = math.max(14, tonumber(summary:GetStringHeight()) or 30)
-        summary:SetHeight(textHeight)
-        local rowHeight = inline and parentRow:GetHeight() or 0
-        local bottom = inline and (-rowHeight - textHeight - 10) or (summaryAt - textHeight - 6)
-        summary:ClearAllPoints()
-        summary:SetPoint("TOPLEFT", UI.PAD + 2, inline and (-rowHeight - 4) or (summaryAt - 2))
-        summary:SetShown(not inline or custom)
+        local rowHeight = parentRow:GetHeight()
+        local top = -rowHeight - 4
         for index, row in ipairs(children) do
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", UI.PAD, bottom - (index - 1) * UI.CELL_H)
+            row:SetPoint("TOPLEFT", UI.PAD + CHILD_INDENT, top - (index - 1) * CHILD_HEIGHT)
             row:SetShown(custom)
         end
-        self.height = inline and not custom and rowHeight or (-bottom + (custom and #children * UI.CELL_H or 0) + 4)
-        self:SetHeight(self.height)
-        return inline and (self.height - rowHeight) or self.height
+        line:ClearAllPoints()
+        line:SetPoint("TOPLEFT", UI.PAD + CHILD_INDENT, top)
+        line:SetShown(custom)
+        local extra = custom and #children * CHILD_HEIGHT + 12 or 0
+        self:SetHeight(rowHeight + extra)
+        return extra
     end
-    frame.summary = summary
     frame:Layout()
     return frame
 end

@@ -131,16 +131,19 @@ local function reminderHeading(panel, y, consumables)
     end
 end
 
+-- An item with no toggle is a plain row: icon, name and When to show.
 local function reminderRow(panel, y, item, consumables)
     local row = CreateFrame("Button", nil, panel, "BackdropTemplate")
     row:SetPoint("TOPLEFT", UI.PAD, y)
     row.indent = item.indent or 0
-    row:SetSize(UI.CONTENT_WIDTH - row.indent, ROW_HEIGHT)
+    row:SetSize(UI.CONTENT_WIDTH - row.indent, item.toggle and ROW_HEIGHT + (item.caveat and 12 or 0) or UI.CELL_H)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints()
 
     local tick
-    if T.IsClassic() then
+    if not item.toggle then
+        -- Nothing to switch: the row only says when to show it.
+    elseif T.IsClassic() then
         tick = UI.CheckButton(row)
         tick:SetPoint("LEFT", 12, 0)
     else
@@ -149,17 +152,20 @@ local function reminderRow(panel, y, item, consumables)
         tick:SetSize(40 + UI.CELL_INSET, 20)
         tick:SetPoint("LEFT", 0, 0)
     end
-    tick:EnableMouse(false)
+    if tick then tick:EnableMouse(false) end
     local left = tick
     if item.icon then
         local icon = row:CreateTexture(nil, "ARTWORK")
         icon:SetSize(28, 28)
-        icon:SetPoint("LEFT", tick, "RIGHT", 10, 0)
+        if tick then icon:SetPoint("LEFT", tick, "RIGHT", 10, 0)
+        else icon:SetPoint("LEFT", UI.CELL_INSET, 0) end
         icon:SetTexture(item.icon)
         left = icon
     end
     local name = UI.FontString(row)
-    name:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, (item.icon and not item.caveat) and 0 or 6)
+    if item.toggle then name:SetPoint("TOPLEFT", left, "TOPRIGHT", 10, (item.icon and not item.caveat) and 0 or 6)
+    elseif left then name:SetPoint("LEFT", left, "RIGHT", 10, 0)
+    else name:SetPoint("LEFT", UI.CELL_INSET, 0) end
     local labelInset = consumables and (item.icon and 110 or 72) or 100
     local labelWidth = math.min(210, sliderX(consumables) - labelInset) - row.indent
     name:SetWidth(labelWidth)
@@ -229,6 +235,7 @@ local function reminderRow(panel, y, item, consumables)
 
     local changing = false
     local function refresh()
+        if not tick then return end
         tick:SetChecked(item.enabled())
         if clickOnly then clickOnly:SetChecked(ns.db.clickOnlyCategories[category] == true) end
         if caveat then caveat:SetShown(item.enabled()) end
@@ -253,6 +260,7 @@ local function reminderRow(panel, y, item, consumables)
         end)
     end
     row:SetScript("OnClick", function()
+        if not item.toggle then return end
         item.toggle()
         refresh()
         ns.RefreshAll()
@@ -303,15 +311,16 @@ local function rowPool(panel, consumables)
         frame.refresh()
         local ruleHeight = 0
         if frame.when and ns.DisplayRules then
-            if not frame.rules then frame.rules = ns.DisplayRules:CreateControl(panel, frame.when, frame.whenLabel, frame, frame.indent, true) end
+            if not frame.rules then frame.rules = ns.DisplayRules:CreateControl(panel, frame.when, frame.whenLabel, frame, frame.indent) end
             frame.rules:ClearAllPoints(); frame.rules:SetPoint("TOPLEFT", frame.indent, y)
             frame.rules:SetShown(shown)
             ruleHeight = frame.rules:Layout()
         end
-        return shown and (y - ROW_HEIGHT - ruleHeight - 2) or y
+        return shown and (y - frame:GetHeight() - ruleHeight - 2) or y
     end
     return pool
 end
+ns.ReminderRows = rowPool -- also lists the blessings on Paladin Blessings
 
 -- "View ignored (N)", shown only while something of this kind is ignored.
 local function ignoredLink(panel)
