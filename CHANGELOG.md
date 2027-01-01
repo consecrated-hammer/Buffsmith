@@ -5,7 +5,7 @@ All notable changes to Buffsmith are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and Buffsmith uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.23.0] - 2027-01-01
 
 - **Seal the deal.** Forever paladins can now choose any seal they know for reminders, not just Righteousness. Pick one under **Buffs > Reminders**. Swapping seals for Judgement won't prompt you unless you turn off **Keep my active seal**.
 - **General tweaks.** Tidier lists on the **Buffs** pages, and new scenes for the themes.

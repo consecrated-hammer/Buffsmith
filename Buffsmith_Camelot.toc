@@ -2,7 +2,7 @@
 ## Title: Buffsmith (WoW Forever)
 ## Author: consecrated-hammer
 ## Version: 1.23.0
-## X-ReleaseDate: 2026-12-31
+## X-ReleaseDate: 2027-01-01
 ## Notes: Out-of-combat self-buff and consumable bar for WoW Forever.
 ## AllowLoadGameType: camelot
 ## SavedVariables: BuffsmithDB
